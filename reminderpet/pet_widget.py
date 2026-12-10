@@ -30,6 +30,7 @@ from .constants import (
     TEMPERAMENT_MESSAGES,
     UNDO_SECONDS,
 )
+from .avatar import PetView, mood_eyes
 from .theme import THEMES, build_stylesheet
 from .widgets import DragBar
 from .winplatform import foreground_is_fullscreen
@@ -132,10 +133,10 @@ class PetWidget(
         top_layout.setSpacing(9)
 
         self.pet_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
-        self.pet = QLabel()
-        self.pet.setObjectName("pet")
-        self.pet.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        self.pet_row.addWidget(self.pet)
+        # The Gaze 3D pet; its eyes follow the mood (see refresh_view).
+        self.pet = PetView(self.state["pet"])
+        self.pet_eyes = self.pet.eyes
+        self.pet_row.addWidget(self.pet, 0, Qt.AlignmentFlag.AlignCenter)
         self.mood_message = QLabel()
         self.mood_message.setObjectName("status")
         self.mood_message.setWordWrap(True)
@@ -278,7 +279,8 @@ class PetWidget(
 
         tasks = self.today_tasks()
         complete_count = sum(task.get("done", False) for task in tasks)
-        if tasks and complete_count == len(tasks):
+        all_done = bool(tasks) and complete_count == len(tasks)
+        if all_done:
             message_key = "done"
         elif complete_count:
             message_key = "progress"
@@ -286,7 +288,13 @@ class PetWidget(
             message_key = "idle"
         temperament = self.state["temperament"]
         self.mood_message.setText(TEMPERAMENT_MESSAGES[temperament][message_key])
-        self.pet.setText(self.state["dog_style"])
+
+        self.pet.set_look(self.state["pet"])
+        eyes = mood_eyes(mood, all_done)
+        self.pet.set_eyes(eyes)
+        if eyes != self.pet_eyes:
+            self.pet_eyes = eyes
+            self.refresh_tray()  # the tray icon wears the same expression
 
     def toggle_theme(self) -> None:
         self.state["theme"] = "dark" if self.state["theme"] == "light" else "light"

@@ -27,11 +27,17 @@ if (-not (Test-Path -LiteralPath $pythonExe)) {
 
 $previousErrorActionPreference = $ErrorActionPreference
 $ErrorActionPreference = "Continue"
-& $pythonExe -c "import PyInstaller, PySide6" 2>&1 | Out-Null
+& $pythonExe -c "import PyInstaller, PySide6, dicebear, dicebear_styles" 2>&1 | Out-Null
 $dependencyCheckExitCode = $LASTEXITCODE
+# The pet's design file. dicebear-styles holds all 69 DiceBear styles (6.6 MB);
+# only Gaze 3D is bundled, into _internal\dicebear_styles (see reminderpet\avatar.py).
+$petStyleFile = (& $pythonExe -c "import dicebear_styles, os; print(os.path.join(list(dicebear_styles.__path__)[0], 'gaze-3d.json'))" 2>$null | Select-Object -Last 1)
 $ErrorActionPreference = $previousErrorActionPreference
 if ($dependencyCheckExitCode -ne 0) {
-    throw "The .build-venv environment is missing PyInstaller or PySide6. Install requirements-build.txt there, then retry."
+    throw "The .build-venv environment is missing PyInstaller, PySide6 or DiceBear. Install requirements-build.txt there, then retry."
+}
+if (-not $petStyleFile -or -not (Test-Path -LiteralPath $petStyleFile)) {
+    throw "Couldn't find DiceBear's gaze-3d.json in .build-venv. Reinstall requirements-build.txt there, then retry."
 }
 
 New-Item -ItemType Directory -Path $buildRoot, $workPath, $specPath, $configPath, $distPath -Force | Out-Null
@@ -44,6 +50,7 @@ try {
     & $pythonExe -m PyInstaller --noconfirm --onedir --windowed `
         --name $appName --distpath $distPath `
         --workpath $workPath --specpath $specPath `
+        --add-data "$petStyleFile;dicebear_styles" `
         $appScript 2>&1 | Tee-Object -FilePath $buildLog
     $pyinstallerExitCode = $LASTEXITCODE
 } finally {

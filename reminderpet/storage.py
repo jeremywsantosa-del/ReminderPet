@@ -26,6 +26,7 @@ from .constants import (
     TASK_KINDS,
     TEMPERAMENT_MESSAGES,
 )
+from .avatar import new_look, valid_look
 from .deadlines import next_weekly_due, task_due
 from .theme import THEMES
 
@@ -87,6 +88,9 @@ class StorageMixin:
             "\U0001F436", "\U0001F415", "\U0001F429", "\U0001F9AE"
         }:
             state["dog_style"] = "\U0001F436"
+        if not valid_look(state.get("pet")):
+            # First run (or a damaged save): hatch a new Gaze 3D pet.
+            state["pet"] = new_look()
         if state.get("theme") not in THEMES:
             state["theme"] = "light"
         state["collapsed"] = bool(state.get("collapsed", False))

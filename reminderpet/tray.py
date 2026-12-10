@@ -7,14 +7,14 @@ from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
 from .constants import APP_NAME, DEFAULT_DOG_NAME, REMINDER_MESSAGES, REMINDER_OFF
 from .deadlines import task_due
-from .theme import emoji_icon
+from .avatar import avatar_icon
 
 
 class TrayMixin:
     """Tray icon, due/overdue notifications, and bringing the widget back. Mixed into PetWidget."""
 
     def setup_tray(self) -> None:
-        self.app_icon = emoji_icon(self.state["dog_style"])
+        self.app_icon = avatar_icon(self.state["pet"], self.pet_eyes)
         self.setWindowIcon(self.app_icon)
         if not QSystemTrayIcon.isSystemTrayAvailable():
             return
@@ -30,7 +30,7 @@ class TrayMixin:
         self.tray.show()
 
     def refresh_tray(self) -> None:
-        self.app_icon = emoji_icon(self.state["dog_style"])
+        self.app_icon = avatar_icon(self.state["pet"], self.pet_eyes)
         self.setWindowIcon(self.app_icon)
         if self.tray is None:
             return

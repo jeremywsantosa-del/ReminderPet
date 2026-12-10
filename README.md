@@ -3,7 +3,9 @@ Jeremy William Santosa
 
 # ReminderPet
 
-ReminderPet is a self-care Windows widget that gamifies completion of user-set tasks into a pet caring experience. Your dog is called Wilson until you rename it in Settings.
+ReminderPet is a self-care Windows widget that gamifies completion of user-set tasks into a pet caring experience. Your pet is called Wilson until you rename it in Settings.
+
+The pet is drawn with [DiceBear](https://www.dicebear.com)'s **Gaze 3D** style (CC0 1.0, by DiceBear). It's generated on your computer, so no internet connection is needed.
 
 ## Run on Windows
 
@@ -52,6 +54,7 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 | `tray.py` | Tray icon and due/overdue notifications |
 | `settings.py` | Saving Settings choices, including Windows startup |
 | `deadlines.py` | Due-time maths and "how long is left" text |
+| `avatar.py` | The Gaze 3D pet: generating its poses, mood eyes, and its blink/glance/hop/spin animations |
 | `widgets.py` | The draggable title bar and the task row |
 | `theme.py` | Light/dark colours and the stylesheet |
 | `constants.py` | Task kinds, sizes, reminder options, the dog's lines |
@@ -70,7 +73,8 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
   Each task shows how long is left and is flagged as overdue once time runs out.
 - Dated tasks, and weekly tasks on their off days, appear under **Upcoming** until their day arrives. A weekly task can only be completed on one of its days. The **Calendar** page highlights days with dated tasks, lists everything scheduled for the selected day (including weekly tasks), and can start a new task on that day.
 - Confirm a task before it is marked complete. Completed tasks are crossed out and cannot be completed again that day.
-- The dog's mood slowly fades during the day. Finishing tasks raises it; finishing all tasks sets it to 100% until the next day.
+- Each install hatches its own pet with a random shape and colour, which is saved so it never changes. Its eyes show its mood: bright when it's happy, droopy when neglected, and a big grin once every task for today is done. It blinks and glances around by itself, hops when you complete a task, and spins when you finish the day. The tray icon shows the same face.
+- The pet's mood slowly fades during the day. Finishing tasks raises it; finishing all tasks sets it to 100% until the next day.
 - Open **Settings** (below the task list) to choose the dog's name, temperament, and icon, and the Windows sign-in startup option.
 - Resize the widget by dragging its bottom-right corner; the size is remembered. Make it wider than it is tall and it switches to a landscape layout, with the dog and mood in a column beside the tasks.
 - Remove a task with the red ✕ next to it, or edit it with ✎. Editing loads the task into the form above the list; change anything and press **Save**, or **Cancel**. Changing only the name keeps the task's current deadline.

@@ -1,1 +1,4 @@
 PySide6>=6.7,<7
+# The pet is DiceBear's "Gaze 3D" style (CC0 1.0), generated offline.
+dicebear-core>=11.2,<12
+dicebear-styles>=11.2,<12

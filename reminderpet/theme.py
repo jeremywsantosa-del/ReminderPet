@@ -1,22 +1,5 @@
-"""Light/dark colour palettes, the Qt stylesheet, and the emoji tray icon."""
+"""Light/dark colour palettes and the Qt stylesheet."""
 from __future__ import annotations
-
-
-from PySide6.QtCore import Qt
-from PySide6.QtGui import QFont, QIcon, QPainter, QPixmap
-
-
-def emoji_icon(emoji: str) -> QIcon:
-    """Draw the dog emoji into an icon for the tray and notifications."""
-    pixmap = QPixmap(64, 64)
-    pixmap.fill(Qt.GlobalColor.transparent)
-    painter = QPainter(pixmap)
-    font = QFont("Segoe UI Emoji")
-    font.setPixelSize(52)
-    painter.setFont(font)
-    painter.drawText(pixmap.rect(), Qt.AlignmentFlag.AlignCenter, emoji)
-    painter.end()
-    return QIcon(pixmap)
 
 
 # Colour palettes for the light and dark themes.
@@ -47,7 +30,6 @@ def build_stylesheet(p: dict) -> str:
         QFrame#card {{ background: {p['card']}; border: 1px solid {p['border']};
                       border-radius: 18px; }}
         QLabel {{ color: {p['text']}; }}
-        QLabel#pet {{ font-size: 52px; }}
         QLabel#status {{ color: {p['muted']}; }}
         QLabel#timeLeft {{ color: {p['faint']}; font-size: 11px; }}
         QLabel#timeLeft[overdue="true"] {{ color: {p['overdue']}; font-weight: 700; }}

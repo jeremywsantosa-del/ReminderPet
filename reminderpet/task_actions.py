@@ -295,7 +295,8 @@ class TaskActionsMixin:
         today = self.today_tasks()
         reward = max(5.0, 60.0 / max(1, len(today)))
         self.state["mood"] = min(100.0, float(self.state["mood"]) + reward)
-        if today and all(item.get("done") for item in today):
+        all_done = bool(today) and all(item.get("done") for item in today)
+        if all_done:
             self.state["mood"] = 100.0
             self.state["mood_frozen"] = True
 
@@ -303,6 +304,11 @@ class TaskActionsMixin:
         self.render_tasks()
         self.refresh_view()
         self.save_state()
+        # The pet celebrates: a hop for a task, a spin for the whole day.
+        if all_done:
+            self.pet.spin()
+        else:
+            self.pet.hop()
 
     def remove_task(self, task_id: str) -> None:
         task = self.find_task(task_id)
