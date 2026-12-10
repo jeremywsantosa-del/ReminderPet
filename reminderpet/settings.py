@@ -3,14 +3,14 @@ from __future__ import annotations
 
 import sys
 
-from .constants import APP_NAME, DEFAULT_DOG_NAME, LEGACY_APP_ID
+from .constants import APP_NAME, DEFAULT_PET_NAME, LEGACY_APP_ID
 
 
 class SettingsMixin:
     """Saving the Settings page choices, including Windows startup. Mixed into PetWidget."""
 
     def save_name(self) -> None:
-        self.state["name"] = self.name_input.text().strip() or DEFAULT_DOG_NAME
+        self.state["name"] = self.name_input.text().strip() or DEFAULT_PET_NAME
         self.name_input.setText(self.state["name"])
         self.refresh_view()
         self.refresh_tray()
@@ -20,17 +20,6 @@ class SettingsMixin:
         self.state["reminder_minutes"] = self.reminder_choice.currentData()
         self.save_state()
         self.check_reminders()
-
-    def save_temperament(self, temperament: str) -> None:
-        self.state["temperament"] = temperament
-        self.refresh_view()
-        self.save_state()
-
-    def save_dog_style(self) -> None:
-        self.state["dog_style"] = self.dog_style.currentData()
-        self.refresh_view()
-        self.refresh_tray()
-        self.save_state()
 
     @staticmethod
     def is_packaged_windows() -> bool:

@@ -54,10 +54,11 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 | `tray.py` | Tray icon and due/overdue notifications |
 | `settings.py` | Saving Settings choices, including Windows startup |
 | `deadlines.py` | Due-time maths and "how long is left" text |
+| `debug.py` | The debug menu for stress-testing the pet's animations and the mood meter |
 | `avatar.py` | The Gaze 3D pet: generating its poses, mood eyes, and its blink/glance/hop/spin animations |
 | `widgets.py` | The draggable title bar and the task row |
 | `theme.py` | Light/dark colours and the stylesheet |
-| `constants.py` | Task kinds, sizes, reminder options, the dog's lines |
+| `constants.py` | Task kinds, sizes, reminder options, the pet's lines |
 | `winplatform.py` | Windows helpers: single instance, fullscreen detection |
 
 `PetWidget` combines one class from each of `pages.py`, `task_actions.py`, `task_views.py`, `storage.py`, `tray.py` and `settings.py`, so a method can still call any other with `self.`. `build.ps1` needs no changes: PyInstaller follows the imports from `app.py` and bundles the whole folder.
@@ -75,7 +76,7 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 - Confirm a task before it is marked complete. Completed tasks are crossed out and cannot be completed again that day.
 - Each install hatches its own pet with a random shape and colour, which is saved so it never changes. Its eyes show its mood: bright when it's happy, droopy when neglected, and a big grin once every task for today is done. It blinks and glances around by itself, hops when you complete a task, and spins when you finish the day. The tray icon shows the same face.
 - The pet's mood slowly fades during the day. Finishing tasks raises it; finishing all tasks sets it to 100% until the next day.
-- Open **Settings** (below the task list) to choose the dog's name, temperament, and icon, and the Windows sign-in startup option.
+- Open **Settings** (below the task list) to choose the pet's name, how early reminders arrive, and the Windows sign-in startup option.
 - Resize the widget by dragging its bottom-right corner; the size is remembered. Make it wider than it is tall and it switches to a landscape layout, with the dog and mood in a column beside the tasks.
 - Remove a task with the red ✕ next to it, or edit it with ✎. Editing loads the task into the form above the list; change anything and press **Save**, or **Cancel**. Changing only the name keeps the task's current deadline.
 - After completing, removing or editing a task, an **Undo** bar appears for a few seconds (Ctrl+Z also works).
@@ -85,4 +86,14 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 - Switch between light and dark mode with the ☾ / ☀ button.
 - Settings, tasks, time limits, and mood are saved locally. Task completion, task countdowns, and mood reset each new day.
 
-The temperament choices currently use placeholder lines. Custom sprite art and richer dialogue can be added later.
+## Debug menu
+
+Press **Ctrl+Shift+D** while the widget has focus, or right-click the tray icon and choose **Debug menu…**, to open a window for testing the pet and mood:
+
+- A live readout of mood, eyes, pose, running animations, repaints per second and cached poses.
+- Set the mood directly or with ±10, fast-forward decay by 1 or 6 hours, freeze it at 100%, or simulate a new day.
+- Force any of the 11 eye styles, trigger blink/glance/hop/spin, and play animations from 0.25× to 4× speed.
+- Stress tests: random mood swings, a random animation every few milliseconds, and cycling through every shape and colour.
+- Send test 'due soon' and 'overdue' notifications.
+
+Mood changes and **Hatch a new pet** are real and saved. Everything else is temporary and is undone when the debug window closes or you press **Reset temporary debug changes**.

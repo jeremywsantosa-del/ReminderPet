@@ -1,1 +1,1 @@
-"""ReminderPet, the self-care dog widget."""
+"""ReminderPet, the self-care pet widget."""

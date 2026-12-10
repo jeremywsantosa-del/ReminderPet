@@ -23,11 +23,11 @@ from PySide6.QtWidgets import (
 
 from .constants import (
     APP_NAME,
-    DEFAULT_DOG_NAME,
+    DEFAULT_PET_NAME,
     LANDSCAPE_RATIO,
     MIN_WIDTH,
+    MOOD_MESSAGES,
     QWIDGETSIZE_MAX,
-    TEMPERAMENT_MESSAGES,
     UNDO_SECONDS,
 )
 from .avatar import PetView, mood_eyes
@@ -126,7 +126,7 @@ class PetWidget(
         self.body_layout = body_layout
         layout.addWidget(self.body, 1)
 
-        # Dog, message and mood: the left column in landscape, the top in portrait.
+        # Pet, message and mood: the left column in landscape, the top in portrait.
         self.top_panel = QWidget()
         top_layout = QVBoxLayout(self.top_panel)
         top_layout.setContentsMargins(0, 0, 0, 0)
@@ -153,7 +153,7 @@ class PetWidget(
         self.mood_bar.setRange(0, 100)
         self.mood_bar.setTextVisible(False)
         top_layout.addWidget(self.mood_bar)
-        # Keeps the dog and mood packed at the top of the column in landscape.
+        # Keeps the pet and mood packed at the top of the column in landscape.
         top_layout.addStretch(1)
 
         # Tasks, settings and calendar, plus feedback, fill the rest of the widget.
@@ -195,6 +195,10 @@ class PetWidget(
         self.undo_timer.timeout.connect(self.clear_undo)
         undo_shortcut = QShortcut(QKeySequence(QKeySequence.StandardKey.Undo), self)
         undo_shortcut.activated.connect(self.undo_last)
+        # Debug menu for stress-testing the pet and mood (also in the tray menu).
+        self.debug_window = None
+        debug_shortcut = QShortcut(QKeySequence("Ctrl+Shift+D"), self)
+        debug_shortcut.activated.connect(self.open_debug)
 
         body_layout.addWidget(self.top_panel)
         body_layout.addWidget(self.right_panel, 1)
@@ -269,7 +273,7 @@ class PetWidget(
         self.save_state()
 
     def refresh_view(self) -> None:
-        name = self.state["name"].strip() or "Your dog"
+        name = self.state["name"].strip() or "Your pet"
         self.name_heading.setText(name)
         self.setWindowTitle(name)
 
@@ -286,8 +290,7 @@ class PetWidget(
             message_key = "progress"
         else:
             message_key = "idle"
-        temperament = self.state["temperament"]
-        self.mood_message.setText(TEMPERAMENT_MESSAGES[temperament][message_key])
+        self.mood_message.setText(MOOD_MESSAGES[message_key])
 
         self.pet.set_look(self.state["pet"])
         eyes = mood_eyes(mood, all_done)
@@ -332,6 +335,18 @@ class PetWidget(
         self.refresh_calendar_marks()
         if self.confirm_dialog is not None:
             self.confirm_dialog.setStyleSheet(self.styleSheet())
+        if getattr(self, "debug_window", None) is not None:
+            self.debug_window.apply_theme()
+
+    def open_debug(self) -> None:
+        from .debug import DebugWindow  # only loaded when someone opens it
+
+        if self.debug_window is None:
+            self.debug_window = DebugWindow(self)
+        self.show_from_tray()
+        self.debug_window.show()
+        self.debug_window.raise_()
+        self.debug_window.activateWindow()
 
     def toggle_collapsed(self) -> None:
         self.state["collapsed"] = not self.state["collapsed"]
@@ -395,7 +410,7 @@ class PetWidget(
             self.hide()
             if not self._tray_hint_shown:
                 self._tray_hint_shown = True
-                name = self.state["name"].strip() or DEFAULT_DOG_NAME
+                name = self.state["name"].strip() or DEFAULT_PET_NAME
                 self.tray.showMessage(
                     f"{name} is still here",
                     f"{APP_NAME} keeps running in the system tray. Click the icon to bring "

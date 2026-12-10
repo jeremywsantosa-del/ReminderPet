@@ -33,7 +33,6 @@ from .constants import (
     SETTINGS_PAGE,
     TASKS_PAGE,
     TASK_KINDS,
-    TEMPERAMENT_MESSAGES,
     WEEKDAY_NAMES,
 )
 from .widgets import TaskRow
@@ -219,30 +218,12 @@ class PagesMixin:
         header.addWidget(back_button)
         page_layout.addLayout(header)
 
-        page_layout.addWidget(self.field_label("Dog's name"))
+        page_layout.addWidget(self.field_label("Pet's name"))
         self.name_input = QLineEdit(self.state["name"])
-        self.name_input.setPlaceholderText("Dog's name")
+        self.name_input.setPlaceholderText("Pet's name")
         self.name_input.setMaxLength(24)
         self.name_input.editingFinished.connect(self.save_name)
         page_layout.addWidget(self.name_input)
-
-        page_layout.addWidget(self.field_label("Dog's temperament"))
-        self.temperament = QComboBox()
-        self.temperament.addItems(list(TEMPERAMENT_MESSAGES))
-        self.temperament.setCurrentText(self.state["temperament"])
-        self.temperament.currentTextChanged.connect(self.save_temperament)
-        page_layout.addWidget(self.temperament)
-
-        page_layout.addWidget(self.field_label("Dog's icon"))
-        self.dog_style = QComboBox()
-        self.dog_style.addItem("\U0001F436  Classic dog", "\U0001F436")
-        self.dog_style.addItem("\U0001F415  Dog", "\U0001F415")
-        self.dog_style.addItem("\U0001F429  Poodle", "\U0001F429")
-        self.dog_style.addItem("\U0001F9AE  Guide dog", "\U0001F9AE")
-        style_index = self.dog_style.findData(self.state["dog_style"])
-        self.dog_style.setCurrentIndex(max(style_index, 0))
-        self.dog_style.currentIndexChanged.connect(self.save_dog_style)
-        page_layout.addWidget(self.dog_style)
 
         page_layout.addWidget(self.field_label("Task reminders"))
         self.reminder_choice = QComboBox()

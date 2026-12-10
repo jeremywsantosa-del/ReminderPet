@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-from .constants import APP_NAME, DEFAULT_DOG_NAME, REMINDER_MESSAGES, REMINDER_OFF
+from .constants import APP_NAME, DEFAULT_PET_NAME, REMINDER_MESSAGES, REMINDER_OFF
 from .deadlines import task_due
 from .avatar import avatar_icon
 
@@ -21,6 +21,7 @@ class TrayMixin:
         self.tray = QSystemTrayIcon(self.app_icon, self)
         menu = QMenu(self)
         self.tray_show_action = menu.addAction("Show", self.show_from_tray)
+        menu.addAction("Debug menu…", self.open_debug)
         menu.addSeparator()
         menu.addAction(f"Quit {APP_NAME}", self.quit_app)
         self.tray.setContextMenu(menu)
@@ -34,7 +35,7 @@ class TrayMixin:
         self.setWindowIcon(self.app_icon)
         if self.tray is None:
             return
-        name = self.state["name"].strip() or DEFAULT_DOG_NAME
+        name = self.state["name"].strip() or DEFAULT_PET_NAME
         self.tray.setIcon(self.app_icon)
         self.tray.setToolTip(name)
         self.tray_show_action.setText(f"Show {name}")
@@ -98,11 +99,11 @@ class TrayMixin:
             task_text = f"{names[0]}, {names[1]} and {len(names) - 2} more"
         lead = self.state["reminder_minutes"]
         lead_text = "1 hour" if lead == 60 else f"{lead} minutes"
-        template = REMINDER_MESSAGES[self.state["temperament"]][stage]
+        template = REMINDER_MESSAGES[stage]
         body = template.format(
             task=task_text, verb="is" if len(names) == 1 else "are", lead=lead_text
         )
-        heading = self.state["name"].strip() or DEFAULT_DOG_NAME
+        heading = self.state["name"].strip() or DEFAULT_PET_NAME
         if self.tray is not None and QSystemTrayIcon.supportsMessages():
             self.tray.showMessage(heading, body, self.app_icon, 10_000)
         else:

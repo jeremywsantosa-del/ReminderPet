@@ -1,11 +1,11 @@
-"""Settings, sizes, task kinds and the dog's lines, shared across ReminderPet."""
+"""Settings, sizes, task kinds and the pet's lines, shared across ReminderPet."""
 from __future__ import annotations
 
 # The app's name: window titles, the tray menu, the exe, the settings folder,
 # the Windows startup entry and the single-instance lock all use it.
 APP_NAME = "ReminderPet"
-# The dog's name until the user picks one in Settings.
-DEFAULT_DOG_NAME = "Wilson"
+# The pet's name until the user picks one in Settings.
+DEFAULT_PET_NAME = "Wilson"
 # What the app was called before; used once to carry settings and startup over.
 LEGACY_APP_ID = "WilsonDogSelfHelp"
 LEGACY_APP_NAME = "Wilson"
@@ -48,28 +48,16 @@ UNDO_SECONDS = 8
 LANDSCAPE_RATIO = 1.2  # Wider than this (width / height) switches to the side-by-side layout.
 QWIDGETSIZE_MAX = 16777215
 
-TEMPERAMENT_MESSAGES = {
-    "Kind": {
-        "idle": "One step at a time. I believe in you.",
-        "progress": "Nice progress! Keep going at your own pace.",
-        "done": "You did it! I'm proud of you.",
-    },
-    "Sassy": {
-        "idle": "The task list is not going to do itself, you know.",
-        "progress": "Look at you, being all responsible.",
-        "done": "Fine, that was pretty impressive.",
-    },
+# What the pet says beside the mood bar: no tasks done yet, some done, all done.
+MOOD_MESSAGES = {
+    "idle": "One step at a time. I believe in you.",
+    "progress": "Nice progress! Keep going at your own pace.",
+    "done": "You did it! I'm proud of you.",
 }
 
-# Notification wording, in the dog's voice. {task} is a task name (or a short list),
+# Notification wording, in the pet's voice. {task} is a task name (or a short list),
 # {verb} is "is"/"are", {lead} is e.g. "15 minutes".
 REMINDER_MESSAGES = {
-    "Kind": {
-        "soon": "Gentle reminder: {task} {verb} due in {lead}.",
-        "overdue": "{task} {verb} overdue. That's okay, you can still do it.",
-    },
-    "Sassy": {
-        "soon": "Tick tock. {task} {verb} due in {lead}.",
-        "overdue": "{task} {verb} overdue. Just saying.",
-    },
+    "soon": "Gentle reminder: {task} {verb} due in {lead}.",
+    "overdue": "{task} {verb} overdue. That's okay, you can still do it.",
 }

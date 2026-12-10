@@ -23,6 +23,8 @@ STYLE_FILE = "gaze-3d.json"
 SHAPES = ("arch", "circle", "column", "diamond", "egg", "hexagon",
           "octagon", "pentagon", "pill", "square", "triangle")
 FACINGS = ("left", "right")
+EYES = ("bars", "beans", "big", "dots", "grin", "happy",
+        "shine", "small", "squint", "tall", "wide")
 # How far the slab is turned, from almost facing you to side-on.
 TURNS = ("slight", "half", "wide", "full")
 RESTING_TURN = "slight"
@@ -151,6 +153,11 @@ class PetView(QWidget):
         self.blinking = False
         self.hop_offset = 0.0
         self.squash = 1.0  # horizontal scale during a spin; negative = mirrored
+        # Debug menu hooks: show these eyes instead of the mood's, play animations
+        # faster (>1) or in slow motion (<1), and count repaints.
+        self.forced_eyes: str | None = None
+        self.speed = 1.0
+        self.paint_count = 0
         self.setFixedSize(size, size + self.HOP_HEIGHT)
         self.setToolTip("Complete tasks to keep me happy!")
 
@@ -191,16 +198,28 @@ class PetView(QWidget):
             self.eyes = eyes
             self.update()
 
+    def shown_eyes(self) -> str:
+        return self.forced_eyes or self.eyes
+
+    def force_eyes(self, eyes: str | None) -> None:
+        self.forced_eyes = eyes
+        self.update()
+
+    def set_speed(self, speed: float) -> None:
+        self.speed = max(0.05, speed)
+        self.hop_animation.setDuration(max(1, int(520 / self.speed)))
+        self.spin_animation.setDuration(max(1, int(900 / self.speed)))
+
     # ---- animations --------------------------------------------------------
     def schedule_idle(self) -> None:
         self.blink_timer.start(random.randint(2500, 6000))
         self.glance_timer.start(random.randint(7000, 15000))
 
     def blink(self) -> None:
-        if self.eyes in BLINKING_EYES and not self.spin_animation.state() == QVariantAnimation.State.Running:
+        if self.shown_eyes() in BLINKING_EYES and not self.spin_animation.state() == QVariantAnimation.State.Running:
             self.blinking = True
             self.update()
-            QTimer.singleShot(130, self.end_blink)
+            QTimer.singleShot(max(1, int(130 / self.speed)), self.end_blink)
         self.blink_timer.start(random.randint(2500, 6000))
 
     def end_blink(self) -> None:
@@ -228,7 +247,7 @@ class PetView(QWidget):
         self.turn, self.facing, hold = self.glance_steps.pop(0)
         self.update()
         if self.glance_steps:
-            self.step_timer.start(hold)
+            self.step_timer.start(max(1, int(hold / self.speed)))
 
     def hop(self) -> None:
         """A little jump, e.g. when a task is completed."""
@@ -278,7 +297,8 @@ class PetView(QWidget):
         self.turn, self.facing, self.blinking = RESTING_TURN, self.look["facing"], False
 
     def paintEvent(self, event) -> None:
-        eyes = BLINK_EYES if self.blinking else self.eyes
+        self.paint_count += 1
+        eyes = BLINK_EYES if self.blinking else self.shown_eyes()
         facing = self.facing
         if self.squash < 0:  # the back half of a spin shows the other side
             facing = "left" if facing == "right" else "right"

@@ -9,7 +9,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .constants import (
-    DEFAULT_DOG_NAME,
+    DEFAULT_PET_NAME,
     DEFAULT_HEIGHT,
     DEFAULT_REMINDER_MINUTES,
     DEFAULT_TASK_MINUTES,
@@ -24,7 +24,6 @@ from .constants import (
     REMINDER_OPTIONS,
     SCHEDULED_KINDS,
     TASK_KINDS,
-    TEMPERAMENT_MESSAGES,
 )
 from .avatar import new_look, valid_look
 from .deadlines import next_weekly_due, task_due
@@ -37,9 +36,7 @@ class StorageMixin:
     @staticmethod
     def default_state() -> dict:
         return {
-            "name": DEFAULT_DOG_NAME,
-            "temperament": "Kind",
-            "dog_style": "\U0001F436",
+            "name": DEFAULT_PET_NAME,
             "tasks": [],
             "day": date.today().isoformat(),
             "mood": 100.0,
@@ -80,14 +77,11 @@ class StorageMixin:
         except (OSError, json.JSONDecodeError, TypeError):
             pass
 
-        if state.get("temperament") not in TEMPERAMENT_MESSAGES:
-            state["temperament"] = "Kind"
+        # Settings from older versions that no longer exist (temperament, emoji dog).
+        for retired in ("temperament", "dog_style"):
+            state.pop(retired, None)
         if not isinstance(state.get("name"), str) or not state["name"].strip():
-            state["name"] = DEFAULT_DOG_NAME
-        if state.get("dog_style") not in {
-            "\U0001F436", "\U0001F415", "\U0001F429", "\U0001F9AE"
-        }:
-            state["dog_style"] = "\U0001F436"
+            state["name"] = DEFAULT_PET_NAME
         if not valid_look(state.get("pet")):
             # First run (or a damaged save): hatch a new Gaze 3D pet.
             state["pet"] = new_look()
