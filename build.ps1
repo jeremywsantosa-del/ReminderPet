@@ -46,6 +46,12 @@ if (-not $dicebearSchemaFolder -or -not (Test-Path -LiteralPath (Join-Path $dice
     throw "Couldn't find DiceBear's schema files (dicebear_schema) in .build-venv. Reinstall requirements-build.txt there, then retry."
 }
 
+# The app's rounded fonts (Nunito, Varela Round) are read from disk at start-up.
+$fontFolder = Join-Path $projectRoot "reminderpet\fonts"
+if (-not (Test-Path -LiteralPath (Join-Path $fontFolder "VarelaRound-Regular.ttf"))) {
+    throw "Couldn't find the bundled fonts in reminderpet\fonts. Restore that folder, then retry."
+}
+
 New-Item -ItemType Directory -Path $buildRoot, $workPath, $specPath, $configPath, $distPath -Force | Out-Null
 
 $previousConfigPath = $env:PYINSTALLER_CONFIG_DIR
@@ -58,6 +64,7 @@ try {
         --workpath $workPath --specpath $specPath `
         --add-data "$petStyleFile;dicebear_styles" `
         --add-data "$dicebearSchemaFolder;dicebear_schema" `
+        --add-data "$fontFolder;reminderpet\fonts" `
         $appScript 2>&1 | Tee-Object -FilePath $buildLog
     $pyinstallerExitCode = $LASTEXITCODE
 } finally {

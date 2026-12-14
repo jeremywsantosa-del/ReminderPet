@@ -26,7 +26,7 @@ from PySide6.QtWidgets import (
 )
 
 from . import avatar
-from .avatar import EYES, SHAPES, new_look
+from .avatar import fixture_choices, new_look
 from .theme import THEMES, build_stylesheet
 
 SPEEDS = (("0.25× (slow motion)", 0.25), ("0.5×", 0.5), ("1× (normal)", 1.0), ("2×", 2.0), ("4×", 4.0))
@@ -88,7 +88,7 @@ class DebugWindow(QWidget):
         eyes_row.addWidget(QLabel("Eyes"))
         self.eyes_choice = QComboBox()
         self.eyes_choice.addItem("Follow mood", None)
-        for eyes in EYES:
+        for eyes in fixture_choices("eyes"):
             self.eyes_choice.addItem(eyes, eyes)
         self.eyes_choice.currentIndexChanged.connect(
             lambda _i: owner.pet.force_eyes(self.eyes_choice.currentData())
@@ -249,9 +249,10 @@ class DebugWindow(QWidget):
             self.owner.pet.set_look(self.owner.state["pet"])
 
     def next_look(self) -> None:
-        shape = SHAPES[self.cycle_index % len(SHAPES)]
+        shapes = fixture_choices("shape")
+        shape = shapes[self.cycle_index % len(shapes)]
         self.cycle_index += 1
-        look = new_look()
+        look = new_look(random_eyes=True)
         look["shape"] = shape
         self.owner.pet.set_look(look)
 

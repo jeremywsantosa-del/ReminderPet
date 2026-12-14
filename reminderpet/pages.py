@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from .constants import (
     CALENDAR_PAGE,
+    CUSTOMIZE_PAGE,
     DEFAULT_END_TIME,
     DEFAULT_TASK_MINUTES,
     KIND_COUNTDOWN,
@@ -35,6 +36,7 @@ from .constants import (
     TASK_KINDS,
     WEEKDAY_NAMES,
 )
+from .theme import HEADING_CSS
 from .widgets import TaskRow
 
 
@@ -183,7 +185,7 @@ class PagesMixin:
         page_layout.addWidget(self.calendar)
 
         self.calendar_day_label = QLabel()
-        self.calendar_day_label.setStyleSheet("font-weight: 700;")
+        self.calendar_day_label.setStyleSheet(f"font-weight: 700; {HEADING_CSS}")
         page_layout.addWidget(self.calendar_day_label)
 
         self.calendar_day_list = QWidget()
@@ -218,13 +220,7 @@ class PagesMixin:
         header.addWidget(back_button)
         page_layout.addLayout(header)
 
-        page_layout.addWidget(self.field_label("Pet's name"))
-        self.name_input = QLineEdit(self.state["name"])
-        self.name_input.setPlaceholderText("Pet's name")
-        self.name_input.setMaxLength(24)
-        self.name_input.editingFinished.connect(self.save_name)
-        page_layout.addWidget(self.name_input)
-
+        # The pet's name and looks are set in the customizer (🎨 in the title bar).
         page_layout.addWidget(self.field_label("Task reminders"))
         self.reminder_choice = QComboBox()
         for minutes, label in REMINDER_OPTIONS:
@@ -250,6 +246,12 @@ class PagesMixin:
     def show_page(self, index: int) -> None:
         if index == CALENDAR_PAGE:
             self.render_calendar_day()
+        if index == CUSTOMIZE_PAGE:
+            self.name_input.setText(self.state["name"])
+            self.refresh_customizer()
+        # The customizer has its own big pet preview, so the usual pet and mood
+        # panel steps aside while it's open.
+        self.top_panel.setVisible(index != CUSTOMIZE_PAGE)
         self.pages.setCurrentIndex(index)
 
     def on_kind_toggled(self, index: int, checked: bool) -> None:
@@ -286,7 +288,7 @@ class PagesMixin:
     @staticmethod
     def section_label(text: str) -> QLabel:
         label = QLabel(text)
-        label.setStyleSheet("font-weight: 700; margin-top: 3px;")
+        label.setStyleSheet(f"font-weight: 700; margin-top: 3px; {HEADING_CSS}")
         return label
 
     @staticmethod

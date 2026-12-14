@@ -14,20 +14,34 @@ import sys
 from pathlib import Path
 
 from dicebear import Avatar, Style
-from PySide6.QtCore import QByteArray, QEasingCurve, QRectF, QTimer, QVariantAnimation, Qt
+from PySide6.QtCore import (
+    QByteArray, QEasingCurve, QRectF, QTimer, QVariantAnimation, Qt, Signal,
+)
 from PySide6.QtGui import QIcon, QPainter, QPixmap
 from PySide6.QtSvg import QSvgRenderer
 from PySide6.QtWidgets import QWidget
 
 STYLE_FILE = "gaze-3d.json"
-SHAPES = ("arch", "circle", "column", "diamond", "egg", "hexagon",
-          "octagon", "pentagon", "pill", "square", "triangle")
-FACINGS = ("left", "right")
-EYES = ("bars", "beans", "big", "dots", "grin", "happy",
-        "shine", "small", "squint", "tall", "wide")
-# How far the slab is turned, from almost facing you to side-on.
+# How far the slab is turned, from almost facing you to side-on. Used to put the
+# turn choices in a natural order and to work out glances.
 TURNS = ("slight", "half", "wide", "full")
 RESTING_TURN = "slight"
+DEFAULT_EYES = "shine"
+
+# Every customizable part of the pet: (key in the saved look, label in the customizer,
+# where its choices are listed in gaze-3d.json, the DiceBear option it sets).
+# The choices themselves always come from the JSON file (see fixture_choices).
+FIXTURES = (
+    ("shape", "Shape", ("components", "shape"), "shapeVariant"),
+    ("eyes", "Eyes", ("components", "eyes"), "eyesVariant"),
+    ("body_color", "Colour", ("colors", "body"), "bodyColor"),
+    ("side_color", "Side shade", ("colors", "side"), "sideColor"),
+    ("facing", "Facing", ("components", "facing"), "facingVariant"),
+    ("turn", "Turn", ("components", "turn"), "turnVariant"),
+    ("ink_color", "Eye colour", ("colors", "ink"), "inkColor"),
+    ("glint_color", "Eye shine", ("colors", "glint"), "glintColor"),
+)
+COLOR_KEYS = {key for key, _label, (section, _name), _option in FIXTURES if section == "colors"}
 
 # Eyes follow the mood (see mood_eyes); "bars" is the closed-eye blink frame.
 EYES_ALL_DONE = "grin"
@@ -36,13 +50,13 @@ BLINK_EYES = "bars"
 BLINKING_EYES = {"shine", "dots", "small", "big", "beans", "tall"}
 
 
-def mood_eyes(mood: float, all_done: bool) -> str:
+def mood_eyes(mood: float, all_done: bool, base: str = DEFAULT_EYES) -> str:
+    """The pet wears the eyes chosen in the customizer while its mood is fine;
+    low mood and a finished day change them."""
     if all_done:
         return EYES_ALL_DONE
-    if mood >= 70:
-        return "shine"
     if mood >= 40:
-        return "dots"
+        return base
     if mood >= 20:
         return "small"
     return "wide"  # droopy
@@ -57,50 +71,110 @@ def style_file() -> Path:
     return Path(list(dicebear_styles.__path__)[0]) / STYLE_FILE
 
 
+_definition: dict | None = None
 _style: Style | None = None
+
+
+def style_definition() -> dict:
+    """The raw Gaze 3D JSON: its parts, their variants and colour lists."""
+    global _definition
+    if _definition is None:
+        _definition = json.loads(style_file().read_text(encoding="utf-8"))
+    return _definition
 
 
 def gaze_style() -> Style:
     """Load the Gaze 3D definition once (about half a second)."""
     global _style
     if _style is None:
-        _style = Style(json.loads(style_file().read_text(encoding="utf-8")))
+        _style = Style(style_definition())
     return _style
 
 
-def new_look(seed: str | None = None) -> dict:
-    """A new pet. The seed picks its shape, colour and facing; they're saved
-    explicitly so the pet never changes even if DiceBear's randomness does."""
-    seed = seed or secrets.token_hex(4)
-    options = Avatar(gaze_style(), {"seed": seed}).to_json()["options"]
-    return {
-        "seed": seed,
-        "shape": options["shapeVariant"],
-        "body_color": options["bodyColor"][0],
-        "facing": options["facingVariant"],
-    }
+def fixture_choices(key: str) -> list[str]:
+    """Every choice the JSON file offers for one part, in a stable order."""
+    for fixture_key, _label, (section, name), _option in FIXTURES:
+        if fixture_key == key:
+            break
+    else:
+        raise KeyError(key)
+    entry = style_definition()[section][name]
+    if section == "colors":
+        return [normalize_hex(value) for value in entry["values"]]
+    choices = list(entry["variants"])
+    if key == "turn" and set(choices) <= set(TURNS):
+        # The file lists turns alphabetically; step through them from front to side-on.
+        choices.sort(key=TURNS.index)
+    return choices
 
 
-def valid_look(look) -> bool:
-    return (
-        isinstance(look, dict)
-        and isinstance(look.get("seed"), str)
-        and look.get("shape") in SHAPES
-        and look.get("facing") in FACINGS
-        and isinstance(look.get("body_color"), str)
-        and len(look["body_color"].lstrip("#")) == 6
-    )
+def normalize_hex(value: str) -> str:
+    return "#" + value.strip().lstrip("#").lower()
 
 
-def pose_svg(look: dict, eyes: str, turn: str = RESTING_TURN, facing: str | None = None) -> str:
-    return Avatar(gaze_style(), {
-        "seed": look["seed"],
-        "shapeVariant": [look["shape"]],
-        "bodyColor": [look["body_color"].lstrip("#")],
-        "facingVariant": [facing or look["facing"]],
-        "turnVariant": [turn],
-        "eyesVariant": [eyes],
-    }).to_string()
+def is_hex(value) -> bool:
+    if not isinstance(value, str):
+        return False
+    digits = value.strip().lstrip("#")
+    return len(digits) == 6 and all(ch in "0123456789abcdefABCDEF" for ch in digits)
+
+
+def dicebear_options(look: dict) -> dict:
+    """Turn a saved look into DiceBear options (each part pinned to one choice)."""
+    options = {"seed": look["seed"]}
+    for key, _label, _where, option in FIXTURES:
+        value = look.get(key)
+        if value is None:
+            continue
+        options[option] = [value.lstrip("#") if key in COLOR_KEYS else value]
+    return options
+
+
+def complete_look(look: dict, random_eyes: bool = False) -> dict:
+    """Fill in any part the look doesn't set yet, as DiceBear would pick it from
+    the seed, so every part is saved explicitly and the pet never changes."""
+    look = dict(look)
+    resolved = Avatar(gaze_style(), dicebear_options(look)).to_json()["options"]
+    for key, _label, _where, option in FIXTURES:
+        if look.get(key) is not None:
+            continue
+        if key == "eyes" and not random_eyes:
+            look[key] = DEFAULT_EYES  # open eyes, so the pet blinks and looks alive
+            continue
+        value = resolved[option]
+        look[key] = normalize_hex(value[0]) if key in COLOR_KEYS else value
+    return look
+
+
+def new_look(seed: str | None = None, random_eyes: bool = False) -> dict:
+    """A new pet. The seed picks every part; they're saved explicitly so the pet
+    never changes even if DiceBear's randomness does."""
+    return complete_look({"seed": seed or secrets.token_hex(4)}, random_eyes=random_eyes)
+
+
+def normalize_look(look) -> dict | None:
+    """Check a saved look, drop any part that isn't a valid choice any more and
+    fill it back in. None if there's no usable pet (a new one is hatched)."""
+    if not isinstance(look, dict) or not isinstance(look.get("seed"), str):
+        return None
+    cleaned = {"seed": look["seed"]}
+    for key, _label, _where, _option in FIXTURES:
+        value = look.get(key)
+        if key in COLOR_KEYS:
+            # Colours can be any hex value (older pets saved theirs this way).
+            if is_hex(value):
+                cleaned[key] = normalize_hex(value)
+        elif value in fixture_choices(key):
+            cleaned[key] = value
+    return complete_look(cleaned)
+
+
+def pose_svg(look: dict, eyes: str, turn: str | None = None, facing: str | None = None) -> str:
+    options = dicebear_options(look)
+    options["eyesVariant"] = [eyes]
+    options["turnVariant"] = [turn or look.get("turn") or RESTING_TURN]
+    options["facingVariant"] = [facing or look["facing"]]
+    return Avatar(gaze_style(), options).to_string()
 
 
 _pixmaps: dict[tuple, QPixmap] = {}
@@ -108,7 +182,7 @@ _pixmaps: dict[tuple, QPixmap] = {}
 
 def pose_pixmap(look: dict, eyes: str, turn: str, facing: str, size: int, dpr: float) -> QPixmap:
     """Draw a pose once and reuse it, so animating costs almost nothing."""
-    key = (look["seed"], look["shape"], look["body_color"], eyes, turn, facing, size, dpr)
+    key = (tuple(sorted(look.items())), eyes, turn, facing, size, dpr)
     pixmap = _pixmaps.get(key)
     if pixmap is None:
         if len(_pixmaps) > 400:
@@ -127,11 +201,24 @@ def pose_pixmap(look: dict, eyes: str, turn: str, facing: str, size: int, dpr: f
     return pixmap
 
 
+def rest_turn(look: dict) -> str:
+    """The pose the pet holds when it isn't glancing around (set in the customizer)."""
+    return look.get("turn") or RESTING_TURN
+
+
+def glance_turns(rest: str) -> tuple[str, str]:
+    """For a glance: a turn a little further round, and one further still."""
+    index = TURNS.index(rest) if rest in TURNS else 0
+    if index >= len(TURNS) - 1:  # already side-on, so glance back towards the front
+        return TURNS[index - 1], TURNS[max(0, index - 2)]
+    return TURNS[index + 1], TURNS[min(len(TURNS) - 1, index + 2)]
+
+
 def avatar_icon(look: dict, eyes: str) -> QIcon:
     """The pet as a window/tray icon."""
     icon = QIcon()
     for size in (16, 24, 32, 48, 64):
-        icon.addPixmap(pose_pixmap(look, eyes, RESTING_TURN, look["facing"], size, 1.0))
+        icon.addPixmap(pose_pixmap(look, eyes, rest_turn(look), look["facing"], size, 1.0))
     return icon
 
 
@@ -143,13 +230,17 @@ class PetView(QWidget):
     # minimum height (and the portrait/landscape switch) stays the same.
     HOP_HEIGHT = 8
 
+    clicked = Signal()
+
     def __init__(self, look: dict, size: int = 66, parent: QWidget | None = None) -> None:
         super().__init__(parent)
         self.look = look
         self.pet_size = size
-        self.eyes = "dots"
-        self.turn = RESTING_TURN
+        self.eyes = look.get("eyes") or DEFAULT_EYES
+        self.turn = rest_turn(look)
         self.facing = look["facing"]
+        # The customizer's preview turns this off so the pose you picked stays put.
+        self.idle_glance = True
         self.blinking = False
         self.hop_offset = 0.0
         self.squash = 1.0  # horizontal scale during a spin; negative = mirrored
@@ -190,7 +281,9 @@ class PetView(QWidget):
     def set_look(self, look: dict) -> None:
         if look != self.look:
             self.look = look
-            self.facing = look["facing"]
+            self.step_timer.stop()
+            self.glance_steps = []
+            self.turn, self.facing = rest_turn(look), look["facing"]
             self.update()
 
     def set_eyes(self, eyes: str) -> None:
@@ -213,7 +306,8 @@ class PetView(QWidget):
     # ---- animations --------------------------------------------------------
     def schedule_idle(self) -> None:
         self.blink_timer.start(random.randint(2500, 6000))
-        self.glance_timer.start(random.randint(7000, 15000))
+        if self.idle_glance:
+            self.glance_timer.start(random.randint(7000, 15000))
 
     def blink(self) -> None:
         if self.shown_eyes() in BLINKING_EYES and not self.spin_animation.state() == QVariantAnimation.State.Running:
@@ -229,17 +323,17 @@ class PetView(QWidget):
     def glance(self) -> None:
         home = self.look["facing"]
         other = "left" if home == "right" else "right"
+        rest = rest_turn(self.look)
+        near, far = glance_turns(rest)
         if random.random() < 0.5:
             # Turn further round, hold, and come back.
-            self.glance_steps = [
-                ("half", home, 90), ("wide", home, 1400), ("half", home, 90), (RESTING_TURN, home, 0),
-            ]
+            self.glance_steps = [(near, home, 90), (far, home, 1400), (near, home, 90), (rest, home, 0)]
         else:
             # Look the other way for a moment.
-            self.glance_steps = [("half", home, 80), (RESTING_TURN, other, 1600),
-                                 ("half", home, 80), (RESTING_TURN, home, 0)]
+            self.glance_steps = [(near, home, 80), (rest, other, 1600), (near, home, 80), (rest, home, 0)]
         self.next_glance_step()
-        self.glance_timer.start(random.randint(7000, 15000))
+        if self.idle_glance:
+            self.glance_timer.start(random.randint(7000, 15000))
 
     def next_glance_step(self) -> None:
         if not self.glance_steps:
@@ -270,7 +364,7 @@ class PetView(QWidget):
         if self.isVisible():
             self.step_timer.stop()
             self.glance_steps = []
-            self.turn, self.facing = RESTING_TURN, self.look["facing"]
+            self.turn, self.facing = rest_turn(self.look), self.look["facing"]
             self.spin_animation.stop()
             self.spin_animation.start()
             self.hop()
@@ -294,7 +388,14 @@ class PetView(QWidget):
         for timer in (self.blink_timer, self.glance_timer, self.step_timer):
             timer.stop()
         self.glance_steps = []
-        self.turn, self.facing, self.blinking = RESTING_TURN, self.look["facing"], False
+        self.turn, self.facing, self.blinking = rest_turn(self.look), self.look["facing"], False
+
+    def mousePressEvent(self, event) -> None:
+        if event.button() == Qt.MouseButton.LeftButton:
+            self.clicked.emit()
+            event.accept()
+        else:
+            super().mousePressEvent(event)
 
     def paintEvent(self, event) -> None:
         self.paint_count += 1

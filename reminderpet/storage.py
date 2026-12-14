@@ -25,7 +25,7 @@ from .constants import (
     SCHEDULED_KINDS,
     TASK_KINDS,
 )
-from .avatar import new_look, valid_look
+from .avatar import new_look, normalize_look
 from .deadlines import next_weekly_due, task_due
 from .theme import THEMES
 
@@ -82,9 +82,10 @@ class StorageMixin:
             state.pop(retired, None)
         if not isinstance(state.get("name"), str) or not state["name"].strip():
             state["name"] = DEFAULT_PET_NAME
-        if not valid_look(state.get("pet")):
-            # First run (or a damaged save): hatch a new Gaze 3D pet.
-            state["pet"] = new_look()
+        # Every part of the pet is saved explicitly; older saves only had some of
+        # them, so the rest are filled in from the pet's seed. No usable pet at all
+        # (first run, or a damaged save): hatch a new Gaze 3D pet.
+        state["pet"] = normalize_look(state.get("pet")) or new_look()
         if state.get("theme") not in THEMES:
             state["theme"] = "light"
         state["collapsed"] = bool(state.get("collapsed", False))

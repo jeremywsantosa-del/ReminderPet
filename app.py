@@ -8,6 +8,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from reminderpet.constants import APP_NAME
 from reminderpet.pet_widget import PetWidget
+from reminderpet.theme import load_fonts
 from reminderpet.winplatform import (
     acquire_instance_mutex,
     ask_running_instance_to_show,
@@ -22,6 +23,7 @@ if __name__ == "__main__":
     # Together these decide the settings folder: %APPDATA%\ReminderPet\ReminderPet.
     app.setOrganizationName(APP_NAME)
     app.setApplicationName(APP_NAME)
+    load_fonts()
 
     instance_mutex = acquire_instance_mutex()
     if instance_mutex is None:

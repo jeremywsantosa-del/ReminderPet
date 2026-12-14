@@ -1,5 +1,38 @@
-"""Light/dark colour palettes and the Qt stylesheet."""
+"""Fonts, light/dark colour palettes and the Qt stylesheet."""
 from __future__ import annotations
+
+import sys
+from pathlib import Path
+
+from PySide6.QtGui import QFont, QFontDatabase
+from PySide6.QtWidgets import QApplication
+
+# Rounded fonts, bundled in reminderpet/fonts (both SIL Open Font License 1.1;
+# the licence texts sit beside the font files). Varela Round has a single weight,
+# so it's used for regular text; Nunito has real bold weights, so headings and
+# anything bold use it.
+_BUNDLE = getattr(sys, "_MEIPASS", None)  # packaged app: build.ps1 copies the fonts in
+FONT_DIR = (Path(_BUNDLE) / "reminderpet" if _BUNDLE else Path(__file__).resolve().parent) / "fonts"
+BODY_FONT = "Varela Round"
+HEADING_FONT = "Nunito"
+HEADING_CSS = f'font-family: "{HEADING_FONT}";'
+_fonts_loaded = False
+
+
+def load_fonts() -> None:
+    """Register the bundled fonts with Qt and make Varela Round the default.
+    Safe to call more than once. Without the files, Windows' default font is kept."""
+    global _fonts_loaded
+    if _fonts_loaded:
+        return
+    _fonts_loaded = True
+    for path in sorted(FONT_DIR.glob("*.ttf")):
+        QFontDatabase.addApplicationFont(str(path))
+    app = QApplication.instance()
+    if app is not None and BODY_FONT in QFontDatabase.families():
+        font = QFont(BODY_FONT)
+        font.setPointSizeF(app.font().pointSizeF())
+        app.setFont(font)
 
 
 # Colour palettes for the light and dark themes.
@@ -26,27 +59,28 @@ THEMES = {
 
 
 def build_stylesheet(p: dict) -> str:
+    h = HEADING_CSS  # bold text uses Nunito
     return f"""
         QFrame#card {{ background: {p['card']}; border: 1px solid {p['border']};
                       border-radius: 18px; }}
         QLabel {{ color: {p['text']}; }}
         QLabel#status {{ color: {p['muted']}; }}
         QLabel#timeLeft {{ color: {p['faint']}; font-size: 11px; }}
-        QLabel#timeLeft[overdue="true"] {{ color: {p['overdue']}; font-weight: 700; }}
+        QLabel#timeLeft[overdue="true"] {{ color: {p['overdue']}; font-weight: 700; {h} }}
         QLineEdit, QComboBox, QAbstractSpinBox {{
             background: {p['input']}; border: 1px solid {p['input_border']};
             border-radius: 7px; padding: 6px; color: {p['text']};
         }}
-        QLabel#sectionNote {{ color: {p['faint']}; font-size: 11px; font-weight: 700;
+        QLabel#sectionNote {{ color: {p['faint']}; font-size: 11px; font-weight: 700; {h}
                              margin-top: 4px; }}
         QPushButton#segment {{ background: {p['secondary']}; color: {p['secondary_text']};
                               padding: 6px 8px; }}
         QPushButton#segment:hover:!checked {{ background: {p['border']}; }}
         QPushButton#segment:checked {{ background: {p['accent']}; color: {p['accent_text']};
-                                      font-weight: 700; }}
+                                      font-weight: 700; {h} }}
         QCalendarWidget QWidget#qt_calendar_navigationbar {{ background: {p['card']}; }}
         QCalendarWidget QToolButton {{ color: {p['text']}; background: transparent;
-                                      border: 0; padding: 4px 6px; font-weight: 700; }}
+                                      border: 0; padding: 4px 6px; font-weight: 700; {h} }}
         QCalendarWidget QToolButton:hover {{ background: {p['secondary']};
                                             border-radius: 6px; }}
         QCalendarWidget QToolButton::menu-indicator {{ image: none; }}
@@ -72,7 +106,7 @@ def build_stylesheet(p: dict) -> str:
         QPushButton#secondaryButton {{ background: {p['secondary']};
                                       color: {p['secondary_text']}; }}
         QPushButton#removeButton {{ background: {p['secondary']}; color: {p['overdue']};
-                                   font-weight: 700; padding: 7px 0; }}
+                                   font-weight: 700; {h} padding: 7px 0; }}
         QPushButton#removeButton:hover {{ background: {p['border']}; }}
         QPushButton#iconButton {{ background: {p['secondary']}; color: {p['secondary_text']};
                                  padding: 5px 0; font-family: "Segoe UI Symbol";
@@ -80,6 +114,14 @@ def build_stylesheet(p: dict) -> str:
         QPushButton#iconButton:hover {{ background: {p['border']}; }}
         QFrame#undoBar {{ background: {p['input']}; border: 1px solid {p['border']};
                          border-radius: 10px; }}
+        QLineEdit#petName {{ font-size: 16px; font-weight: 700; {h} padding: 7px; }}
+        QFrame#optionRow {{ background: {p['secondary']}; border-radius: 10px; }}
+        QLabel#optionLabel {{ color: {p['secondary_text']}; font-weight: 700; {h} }}
+        QLabel#optionValue {{ color: {p['secondary_text']}; }}
+        QLabel#optionCount {{ color: {p['faint']}; font-size: 11px; }}
+        QLabel#swatch {{ border: 1px solid {p['popup_border']}; border-radius: 7px; }}
+        QPushButton#arrowButton {{ padding: 0 0 3px 0; font-size: 18px; font-weight: 700; {h}
+                                  border-radius: 7px; }}
         QMenu {{ background: {p['input']}; color: {p['text']};
                 border: 1px solid {p['popup_border']}; padding: 4px; }}
         QMenu::item {{ padding: 6px 18px; border-radius: 6px; }}

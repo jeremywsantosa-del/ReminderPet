@@ -18,6 +18,7 @@ DEFAULT_HEIGHT = 620
 TASKS_PAGE = 0
 SETTINGS_PAGE = 1
 CALENDAR_PAGE = 2
+CUSTOMIZE_PAGE = 3
 DEFAULT_END_TIME = "23:55"
 
 # How a task's deadline is set. Countdown and "end by" tasks repeat every day;

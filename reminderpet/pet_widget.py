@@ -23,6 +23,7 @@ from PySide6.QtWidgets import (
 
 from .constants import (
     APP_NAME,
+    CUSTOMIZE_PAGE,
     DEFAULT_PET_NAME,
     LANDSCAPE_RATIO,
     MIN_WIDTH,
@@ -31,7 +32,7 @@ from .constants import (
     UNDO_SECONDS,
 )
 from .avatar import PetView, mood_eyes
-from .theme import THEMES, build_stylesheet
+from .theme import HEADING_CSS, THEMES, build_stylesheet, load_fonts
 from .widgets import DragBar
 from .winplatform import foreground_is_fullscreen
 from .tray import TrayMixin
@@ -40,6 +41,7 @@ from .storage import StorageMixin
 from .task_views import TaskViewsMixin
 from .task_actions import TaskActionsMixin
 from .settings import SettingsMixin
+from .customizer import CustomizerMixin
 
 
 class PetWidget(
@@ -49,6 +51,7 @@ class PetWidget(
     TaskViewsMixin,    # task_views.py: drawing the task list and calendar day
     TaskActionsMixin,  # task_actions.py: add / edit / complete / remove / undo
     SettingsMixin,     # settings.py: saving Settings choices, Windows startup
+    CustomizerMixin,   # customizer.py: the pet customizer page
     QWidget,
 ):
     """The widget window. This file builds the layout, theme, sizing and closing;
@@ -56,6 +59,7 @@ class PetWidget(
 
     def __init__(self) -> None:
         super().__init__()
+        load_fonts()
         self.setWindowTitle(APP_NAME)
         self.setWindowFlags(
             Qt.WindowType.FramelessWindowHint
@@ -97,7 +101,7 @@ class PetWidget(
         title_layout.setContentsMargins(0, 0, 0, 0)
         title_layout.setSpacing(6)
         self.name_heading = QLabel()
-        self.name_heading.setStyleSheet("font-size: 16px; font-weight: 700;")
+        self.name_heading.setStyleSheet(f"font-size: 17px; font-weight: 800; {HEADING_CSS}")
         self.theme_button = QPushButton()
         self.theme_button.setObjectName("secondaryButton")
         self.theme_button.setFixedWidth(30)
@@ -110,8 +114,17 @@ class PetWidget(
         close.setFixedWidth(30)
         close.setToolTip("Close")
         close.clicked.connect(self.close)
+        # Opens the pet customizer (clicking the pet does too).
+        self.customize_button = QPushButton("🎨")
+        self.customize_button.setObjectName("secondaryButton")
+        self.customize_button.setFixedWidth(30)
+        self.customize_button.setToolTip("Customize your pet")
+        # Emoji draw small and faint at the default size.
+        self.customize_button.setStyleSheet("font-size: 15px; padding: 4px 0;")
+        self.customize_button.clicked.connect(self.open_customizer)
         title_layout.addWidget(self.name_heading)
         title_layout.addStretch()
+        title_layout.addWidget(self.customize_button)
         title_layout.addWidget(self.theme_button)
         title_layout.addWidget(self.minimize_button)
         title_layout.addWidget(close)
@@ -135,6 +148,9 @@ class PetWidget(
         self.pet_row = QBoxLayout(QBoxLayout.Direction.LeftToRight)
         # The Gaze 3D pet; its eyes follow the mood (see refresh_view).
         self.pet = PetView(self.state["pet"])
+        self.pet.setToolTip("Click to customize me")
+        self.pet.setCursor(Qt.CursorShape.PointingHandCursor)
+        self.pet.clicked.connect(self.open_customizer)
         self.pet_eyes = self.pet.eyes
         self.pet_row.addWidget(self.pet, 0, Qt.AlignmentFlag.AlignCenter)
         self.mood_message = QLabel()
@@ -166,6 +182,7 @@ class PetWidget(
         self.pages.addWidget(self.build_tasks_page())
         self.pages.addWidget(self.build_settings_page())
         self.pages.addWidget(self.build_calendar_page())
+        self.pages.addWidget(self.build_customize_page())
         right_layout.addWidget(self.pages, 1)
 
         self.feedback = QLabel("")
@@ -264,6 +281,8 @@ class PetWidget(
         self.top_panel.setMaximumWidth(170 if landscape else QWIDGETSIZE_MAX)
         self.body_layout.setStretch(self.body_layout.indexOf(self.top_panel), 0)
         self.body_layout.setStretch(self.body_layout.indexOf(self.right_panel), 1)
+        if hasattr(self, "customize_body"):  # not built yet early in startup
+            self.apply_customizer_orientation(landscape)
 
     def tick(self) -> None:
         self.roll_over_day_if_needed()
@@ -293,11 +312,14 @@ class PetWidget(
         self.mood_message.setText(MOOD_MESSAGES[message_key])
 
         self.pet.set_look(self.state["pet"])
-        eyes = mood_eyes(mood, all_done)
+        # The eyes chosen in the customizer, unless the mood says otherwise.
+        eyes = mood_eyes(mood, all_done, self.state["pet"]["eyes"])
         self.pet.set_eyes(eyes)
         if eyes != self.pet_eyes:
             self.pet_eyes = eyes
             self.refresh_tray()  # the tray icon wears the same expression
+        if self.pages.currentIndex() == CUSTOMIZE_PAGE:
+            self.refresh_customizer()  # e.g. a new pet hatched from the debug menu
 
     def toggle_theme(self) -> None:
         self.state["theme"] = "dark" if self.state["theme"] == "light" else "light"

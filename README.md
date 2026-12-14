@@ -3,34 +3,77 @@ Jeremy William Santosa
 
 # ReminderPet
 
-ReminderPet is a self-care Windows widget that gamifies completion of user-set tasks into a pet caring experience. Your pet is called Wilson until you rename it in Settings.
+ReminderPet is a self-care Windows widget that gamifies completion of user-set tasks into a pet caring experience. Your pet is called Wilson until you rename it in the customizer.
 
 The pet is drawn with [DiceBear](https://www.dicebear.com)'s **Gaze 3D** style (CC0 1.0, by DiceBear). It's generated on your computer, so no internet connection is needed.
 
-## Run on Windows
+Text uses two rounded fonts bundled in `reminderpet/fonts`: [Varela Round](https://fonts.google.com/specimen/Varela+Round) for body text and [Nunito](https://fonts.google.com/specimen/Nunito) for headings and bold text. Both are under the SIL Open Font License 1.1, and their licence files are kept beside the fonts.
 
-Install dependencies once:
+## Set up on a new Windows PC
+
+You need a 64-bit Windows 10 or 11 PC and an internet connection for the one-time setup. ReminderPet has been built and tested with Python 3.11.
+
+1. **Install Python.** Download Python 3.11 (or 3.12) from [python.org/downloads/windows](https://www.python.org/downloads/windows/) and run the installer with the default options. Make sure **"Use admin privileges when installing py.exe"** stays ticked, because the commands below use the `py` launcher.
+2. **Get the code.** On the GitHub page, click **Code → Download ZIP**, then right-click the ZIP and choose **Extract All…** into a folder such as `Documents\ReminderPet`. If you use Git, you can run `git clone https://github.com/jeremywsantosa-del/ReminderPet.git` instead.
+3. **Open PowerShell in that folder.** In File Explorer, open the folder that contains `app.py` and `build.ps1`. Then click the address bar, type `powershell` and press Enter.
+4. **Check that Python works:**
+
+   ```powershell
+   py --version
+   ```
+
+   It should print something like `Python 3.11.x`. If it says `py` isn't recognised, close PowerShell, reinstall Python (step 1), and open a new PowerShell window.
+
+Run every command below from this same PowerShell window, inside the project folder.
+
+## Run from source (optional)
+
+To try the widget without building an app, install its packages once:
 
 ```powershell
 py -m venv .venv
 .\.venv\Scripts\python.exe -m pip install -r requirements.txt
 ```
 
-Run the widget whenever you like:
+Then start it whenever you like:
 
 ```powershell
 .\.venv\Scripts\python.exe app.py
 ```
 
-Run these commands from the repository folder. The widget stays above other windows and can be dragged by its title bar. It hides itself while another app fills the screen (such as a fullscreen game) and comes back when you return to the desktop or a normal window.
+The widget stays above other windows and can be dragged by its title bar. It hides itself while another app fills the screen (such as a fullscreen game) and comes back when you return to the desktop or a normal window.
 
 ## Build the Windows app
 
-Build the windowed, one-folder app (the existing `.build-venv` must have the packages in `requirements-build.txt`):
+**One-time setup.** The builder uses its own Python environment, `.build-venv`, which is kept apart from `.venv`. Create it and install the build packages (PySide6, DiceBear and PyInstaller):
 
 ```powershell
-.\build.ps1
+py -m venv .build-venv
+.\.build-venv\Scripts\python.exe -m pip install -r requirements-build.txt
 ```
+
+**Build:**
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\build.ps1
+```
+
+`-ExecutionPolicy Bypass` lets this one script run without changing any Windows settings, because new PCs block PowerShell scripts by default. If you've already allowed scripts, `.\build.ps1` works too. A build takes a minute or two. It ends with `Built: ...\dist\ReminderPet\ReminderPet.exe`.
+
+**Run it:** open `dist\ReminderPet\` and double-click `ReminderPet.exe`. Windows may show a blue **"Windows protected your PC"** box because the app isn't signed. Click **More info → Run anyway**. The first run turns on **Auto-start with Windows**; you can switch that off in the app's Settings.
+
+### If something goes wrong
+
+| Message | Fix |
+| --- | --- |
+| `running scripts is disabled on this system` | Use the `powershell -ExecutionPolicy Bypass -File .\build.ps1` command above. |
+| `Build Python is missing` | The one-time setup was skipped. Run the two `.build-venv` commands. |
+| `The .build-venv environment is missing PyInstaller, PySide6 or DiceBear` | Run `.\.build-venv\Scripts\python.exe -m pip install -r requirements-build.txt` again and check it finishes without red errors. |
+| `Close ReminderPet.exe ... before rebuilding` | Right-click the pet's tray icon (near the clock) and choose **Quit ReminderPet**, then build again. |
+| `PyInstaller failed` | The last lines of the log are printed; the full log is `build\pyinstaller-output.log`. |
+| `pip` can't find a PySide6 version | Your Python is too new or isn't 64-bit. Install 64-bit Python 3.11 or 3.12. |
+
+### Notes on the build
 
 The builder does not install packages or use the system temporary directory. Build intermediates, PyInstaller's cache, and the log stay under this repository's `build\` folder. The executable and its support files are created under `dist\ReminderPet\`; keep that whole folder together. This one-folder build avoids PyInstaller's one-file runtime extraction to a temporary folder. Run the executable once to enable launch when you sign in to Windows. The packaged app has a **Auto-start with Windows** setting you can turn off. Running `app.py` during development does not change startup settings.
 
@@ -54,10 +97,12 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 | `tray.py` | Tray icon and due/overdue notifications |
 | `settings.py` | Saving Settings choices, including Windows startup |
 | `deadlines.py` | Due-time maths and "how long is left" text |
+| `customizer.py` | The pet customizer page: name, and every part from `gaze-3d.json` with ‹ › arrows |
 | `debug.py` | The debug menu for stress-testing the pet's animations and the mood meter |
 | `avatar.py` | The Gaze 3D pet: generating its poses, mood eyes, and its blink/glance/hop/spin animations |
 | `widgets.py` | The draggable title bar and the task row |
-| `theme.py` | Light/dark colours and the stylesheet |
+| `theme.py` | Fonts, light/dark colours and the stylesheet |
+| `fonts/` | Nunito and Varela Round font files, with their OFL licences |
 | `constants.py` | Task kinds, sizes, reminder options, the pet's lines |
 | `winplatform.py` | Windows helpers: single instance, fullscreen detection |
 
@@ -74,9 +119,10 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
   Each task shows how long is left and is flagged as overdue once time runs out.
 - Dated tasks, and weekly tasks on their off days, appear under **Upcoming** until their day arrives. A weekly task can only be completed on one of its days. The **Calendar** page highlights days with dated tasks, lists everything scheduled for the selected day (including weekly tasks), and can start a new task on that day.
 - Confirm a task before it is marked complete. Completed tasks are crossed out and cannot be completed again that day.
-- Each install hatches its own pet with a random shape and colour, which is saved so it never changes. Its eyes show its mood: bright when it's happy, droopy when neglected, and a big grin once every task for today is done. It blinks and glances around by itself, hops when you complete a task, and spins when you finish the day. The tray icon shows the same face.
+- Each install hatches its own pet with a random shape and colour, which is saved so it never changes. It wears the eyes you picked in the customizer while its mood is 40% or more; below that they turn small, then droopy, and it grins once every task for today is done. It blinks and glances around by itself, hops when you complete a task, and spins when you finish the day. The tray icon shows the same face.
 - The pet's mood slowly fades during the day. Finishing tasks raises it; finishing all tasks sets it to 100% until the next day.
-- Open **Settings** (below the task list) to choose the pet's name, how early reminders arrive, and the Windows sign-in startup option.
+- Open **Settings** (below the task list) to choose how early reminders arrive and the Windows sign-in startup option.
+- Click the 🎨 button in the title bar (or click the pet) to open the **customizer**. Type in the box above the pet to rename it, and use the ‹ › arrows to step through every part Gaze 3D offers: shape, eyes, colour, side shade, facing, turn, eye colour and eye shine. Each row shows where you are, e.g. 3/11. Changes save instantly; **Randomize** hatches a whole new look and keeps the name. The choices come straight from DiceBear's `gaze-3d.json`.
 - Resize the widget by dragging its bottom-right corner; the size is remembered. Make it wider than it is tall and it switches to a landscape layout, with the dog and mood in a column beside the tasks.
 - Remove a task with the red ✕ next to it, or edit it with ✎. Editing loads the task into the form above the list; change anything and press **Save**, or **Cancel**. Changing only the name keeps the task's current deadline.
 - After completing, removing or editing a task, an **Undo** bar appears for a few seconds (Ctrl+Z also works).
