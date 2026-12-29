@@ -46,6 +46,8 @@ class TrayMixin:
 
     def show_from_tray(self) -> None:
         self._hidden_for_fullscreen = False
+        if self.isMinimized():  # minimized from its taskbar button
+            self.showNormal()
         self.show()
         self.raise_()
         self.activateWindow()

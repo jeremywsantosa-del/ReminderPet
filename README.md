@@ -95,23 +95,26 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 | `task_views.py` | Draws the task list and the calendar's day view |
 | `storage.py` | Loading and saving `state.json`, the daily reset, and mood |
 | `tray.py` | Tray icon and due/overdue notifications |
-| `settings.py` | Saving Settings choices, including Windows startup |
+| `settings.py` | Saving Settings choices, Windows startup, and the desktop shortcut |
 | `deadlines.py` | Due-time maths and "how long is left" text |
 | `customizer.py` | The pet customizer page: name, and every part from `gaze-3d.json` with ‹ › arrows |
 | `debug.py` | The debug menu for stress-testing the pet's animations and the mood meter |
 | `avatar.py` | The Gaze 3D pet: generating its poses, mood eyes, and its blink/glance/hop/spin animations |
-| `widgets.py` | The draggable title bar and the task row |
+| `widgets.py` | The draggable title bar, the task row, and the minutes box |
 | `theme.py` | Fonts, light/dark colours and the stylesheet |
 | `fonts/` | Nunito and Varela Round font files, with their OFL licences |
+| `assets/` | The app logo (`ReminderPet.ico`) and the arrow images for number, time, date and drop-down boxes |
 | `constants.py` | Task kinds, sizes, reminder options, the pet's lines |
-| `winplatform.py` | Windows helpers: single instance, fullscreen detection |
+| `winplatform.py` | Windows helpers: single instance, fullscreen detection, creating shortcuts |
 
-`PetWidget` combines one class from each of `pages.py`, `task_actions.py`, `task_views.py`, `storage.py`, `tray.py` and `settings.py`, so a method can still call any other with `self.`. `build.ps1` needs no changes: PyInstaller follows the imports from `app.py` and bundles the whole folder.
+`tools/make_icon.py` draws `assets/ReminderPet.ico` from the pet. To change the logo, edit `LOGO_LOOK` in that file and run `.\.venv\Scripts\python.exe tools\make_icon.py`.
+
+`PetWidget` combines one class from each of `pages.py`, `task_actions.py`, `task_views.py`, `storage.py`, `tray.py` and `settings.py`, so a method can still call any other with `self.`. PyInstaller follows the imports from `app.py` to find the code. Files the app reads from disk (the fonts, `assets/`, and DiceBear's data) are listed in `build.ps1`, which also gives the exe its icon.
 
 ## Prototype features
 
 - Add your own tasks and choose how each one's deadline works:
-  - **Countdown**: finish within a set number of minutes. Repeats daily.
+  - **Countdown**: finish within a set number of minutes (1 or more; the arrows step by 1 below five minutes and by 5 above). Repeats daily.
   - **End by**: finish by a time of day, e.g. 11:55 PM. Repeats daily.
   - **Date**: a one-off task due on a chosen date and time, picked from a calendar. It can be days away.
   - **Weekly**: repeats on the weekdays you pick (e.g. Mon, Wed, Thu, Sat), finishing by a set time each of those days.
@@ -121,13 +124,14 @@ ReminderPet used to be called Wilson (WilsonDogSelfHelp). On its first run it co
 - Confirm a task before it is marked complete. Completed tasks are crossed out and cannot be completed again that day.
 - Each install hatches its own pet with a random shape and colour, which is saved so it never changes. It wears the eyes you picked in the customizer while its mood is 40% or more; below that they turn small, then droopy, and it grins once every task for today is done. It blinks and glances around by itself, hops when you complete a task, and spins when you finish the day. The tray icon shows the same face.
 - The pet's mood slowly fades during the day. Finishing tasks raises it; finishing all tasks sets it to 100% until the next day.
-- Open **Settings** (below the task list) to choose how early reminders arrive and the Windows sign-in startup option.
+- Open **Settings** (below the task list) to choose how early reminders arrive and the Windows sign-in startup option. **Add desktop shortcut** puts a ReminderPet icon on your desktop; press it again if you move the app's folder.
 - Click the 🎨 button in the title bar (or click the pet) to open the **customizer**. Type in the box above the pet to rename it, and use the ‹ › arrows to step through every part Gaze 3D offers: shape, eyes, colour, side shade, facing, turn, eye colour and eye shine. Each row shows where you are, e.g. 3/11. Changes save instantly; **Randomize** hatches a whole new look and keeps the name. The choices come straight from DiceBear's `gaze-3d.json`.
 - Resize the widget by dragging its bottom-right corner; the size is remembered. Make it wider than it is tall and it switches to a landscape layout, with the dog and mood in a column beside the tasks.
 - Remove a task with the red ✕ next to it, or edit it with ✎. Editing loads the task into the form above the list; change anything and press **Save**, or **Cancel**. Changing only the name keeps the task's current deadline.
 - After completing, removing or editing a task, an **Undo** bar appears for a few seconds (Ctrl+Z also works).
 - ReminderPet sits in the system tray and sends Windows notifications when a task is about to be due and when it becomes overdue. Choose how early (or turn them off) under **Settings → Task reminders**. Click the tray icon or a notification to bring it back.
 - Closing the widget with × only hides it: ReminderPet keeps running in the system tray (like Discord), so reminders and the mood clock continue. Bring it back by clicking the tray icon or launching ReminderPet again. To exit completely, right-click the tray icon and choose **Quit ReminderPet**.
+- ReminderPet has its own taskbar button, showing your pet. Click it to minimize or bring back the widget, or right-click it and choose **Pin to taskbar**.
 - Minimize the widget down to its title bar with the – button, and expand it again with +.
 - Switch between light and dark mode with the ☾ / ☀ button.
 - Settings, tasks, time limits, and mood are saved locally. Task completion, task countdowns, and mood reset each new day.

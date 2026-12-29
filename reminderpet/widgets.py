@@ -10,11 +10,33 @@ from PySide6.QtWidgets import (
     QLabel,
     QPushButton,
     QSizePolicy,
+    QSpinBox,
     QVBoxLayout,
     QWidget,
 )
 
 from .deadlines import time_left_text
+
+
+class MinutesSpinBox(QSpinBox):
+    """Minutes from 1 up. The arrows step by 1 below five minutes and by 5 above,
+    landing on round numbers (typing any number still works)."""
+
+    FINE_LIMIT = 5
+
+    def __init__(self, maximum: int, parent: QWidget | None = None) -> None:
+        super().__init__(parent)
+        self.setRange(1, maximum)
+
+    def stepBy(self, steps: int) -> None:
+        value = self.value()
+        for _ in range(abs(steps)):
+            if steps > 0:
+                value = value + 1 if value < self.FINE_LIMIT else (value // 5 + 1) * 5
+            else:
+                value = value - 1 if value <= self.FINE_LIMIT else (value - 1) // 5 * 5
+        self.setValue(value)  # setValue keeps it inside the range
+        self.selectAll()
 
 
 class DragBar(QWidget):

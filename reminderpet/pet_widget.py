@@ -61,10 +61,14 @@ class PetWidget(
         super().__init__()
         load_fonts()
         self.setWindowTitle(APP_NAME)
+        # A normal window, so it gets a taskbar button. The minimize hint lets a
+        # click on that button minimize and restore it, as other apps do.
         self.setWindowFlags(
-            Qt.WindowType.FramelessWindowHint
+            Qt.WindowType.Window
+            | Qt.WindowType.FramelessWindowHint
             | Qt.WindowType.WindowStaysOnTopHint
-            | Qt.WindowType.Tool
+            | Qt.WindowType.WindowSystemMenuHint
+            | Qt.WindowType.WindowMinimizeButtonHint
         )
         self.setAttribute(Qt.WidgetAttribute.WA_TranslucentBackground)
         self.setMinimumWidth(MIN_WIDTH)
@@ -259,7 +263,7 @@ class PetWidget(
 
     def check_fullscreen(self) -> None:
         fullscreen = foreground_is_fullscreen(int(self.winId()))
-        if fullscreen and self.isVisible():
+        if fullscreen and self.isVisible() and not self.isMinimized():
             self._hidden_for_fullscreen = True
             self.hide()
         elif not fullscreen and self._hidden_for_fullscreen:

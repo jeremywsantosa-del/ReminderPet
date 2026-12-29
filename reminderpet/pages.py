@@ -14,7 +14,6 @@ from PySide6.QtWidgets import (
     QLineEdit,
     QPushButton,
     QScrollArea,
-    QSpinBox,
     QStackedWidget,
     QTimeEdit,
     QVBoxLayout,
@@ -37,7 +36,7 @@ from .constants import (
     WEEKDAY_NAMES,
 )
 from .theme import HEADING_CSS
-from .widgets import TaskRow
+from .widgets import MinutesSpinBox, TaskRow
 
 
 class PagesMixin:
@@ -98,9 +97,7 @@ class PagesMixin:
         add_row = QHBoxLayout()
         self.deadline_inputs = QStackedWidget()
 
-        self.duration_input = QSpinBox()
-        self.duration_input.setRange(5, 24 * 60)
-        self.duration_input.setSingleStep(5)
+        self.duration_input = MinutesSpinBox(24 * 60)
         self.duration_input.setValue(DEFAULT_TASK_MINUTES)
         self.duration_input.setSuffix(" min")
         self.duration_input.setToolTip("How long you have to finish this task")
@@ -239,6 +236,16 @@ class PagesMixin:
         self.startup_toggle.toggled.connect(self.save_startup_setting)
         page_layout.addSpacing(4)
         page_layout.addWidget(self.startup_toggle)
+
+        page_layout.addSpacing(4)
+        self.shortcut_button = QPushButton("Add desktop shortcut")
+        self.shortcut_button.setObjectName("secondaryButton")
+        self.shortcut_button.setToolTip(
+            "Put a ReminderPet icon on your desktop. If you move the app's folder, "
+            "press this again to fix the shortcut."
+        )
+        self.shortcut_button.clicked.connect(self.create_desktop_shortcut)
+        page_layout.addWidget(self.shortcut_button)
 
         page_layout.addStretch(1)
         return page

@@ -11,8 +11,12 @@ from PySide6.QtWidgets import QApplication
 # the licence texts sit beside the font files). Varela Round has a single weight,
 # so it's used for regular text; Nunito has real bold weights, so headings and
 # anything bold use it.
-_BUNDLE = getattr(sys, "_MEIPASS", None)  # packaged app: build.ps1 copies the fonts in
-FONT_DIR = (Path(_BUNDLE) / "reminderpet" if _BUNDLE else Path(__file__).resolve().parent) / "fonts"
+_BUNDLE = getattr(sys, "_MEIPASS", None)  # packaged app: build.ps1 copies these folders in
+PACKAGE_DIR = Path(_BUNDLE) / "reminderpet" if _BUNDLE else Path(__file__).resolve().parent
+FONT_DIR = PACKAGE_DIR / "fonts"
+# Icons and the arrow images for number, time, date and drop-down boxes.
+ASSET_DIR = PACKAGE_DIR / "assets"
+APP_ICON_FILE = ASSET_DIR / "ReminderPet.ico"
 BODY_FONT = "Varela Round"
 HEADING_FONT = "Nunito"
 HEADING_CSS = f'font-family: "{HEADING_FONT}";'
@@ -58,6 +62,18 @@ THEMES = {
 }
 
 
+def _arrow(direction: str, theme: str) -> str:
+    # Stylesheets want forward slashes, even on Windows.
+    return (ASSET_DIR / f"arrow-{direction}-{theme}.svg").as_posix()
+
+
+# Arrows are drawn from our own images: left to Windows, they follow the PC's
+# style and light/dark setting and can vanish against the widget's colours.
+for _theme, _palette in THEMES.items():
+    _palette["arrow_up"] = _arrow("up", _theme)
+    _palette["arrow_down"] = _arrow("down", _theme)
+
+
 def build_stylesheet(p: dict) -> str:
     h = HEADING_CSS  # bold text uses Nunito
     return f"""
@@ -70,6 +86,27 @@ def build_stylesheet(p: dict) -> str:
         QLineEdit, QComboBox, QAbstractSpinBox {{
             background: {p['input']}; border: 1px solid {p['input_border']};
             border-radius: 7px; padding: 6px; color: {p['text']};
+        }}
+        QAbstractSpinBox {{ padding-right: 28px; }}
+        QAbstractSpinBox::up-button, QAbstractSpinBox::down-button {{
+            subcontrol-origin: border; width: 24px; background: transparent;
+            border: 0; border-left: 1px solid {p['input_border']};
+        }}
+        QAbstractSpinBox::up-button {{ subcontrol-position: top right;
+                                      border-top-right-radius: 7px; }}
+        QAbstractSpinBox::down-button {{ subcontrol-position: bottom right;
+                                        border-bottom-right-radius: 7px; }}
+        QAbstractSpinBox::up-button:hover, QAbstractSpinBox::down-button:hover,
+        QComboBox::drop-down:hover, QDateTimeEdit::drop-down:hover {{
+            background: {p['secondary']}; }}
+        QAbstractSpinBox::up-arrow {{ image: url("{p['arrow_up']}"); width: 10px; height: 6px; }}
+        QAbstractSpinBox::down-arrow, QComboBox::down-arrow {{
+            image: url("{p['arrow_down']}"); width: 10px; height: 6px; }}
+        QComboBox {{ padding-right: 28px; }}
+        QComboBox::drop-down, QDateTimeEdit::drop-down {{
+            subcontrol-origin: border; subcontrol-position: top right; width: 24px;
+            background: transparent; border: 0; border-left: 1px solid {p['input_border']};
+            border-top-right-radius: 7px; border-bottom-right-radius: 7px;
         }}
         QLabel#sectionNote {{ color: {p['faint']}; font-size: 11px; font-weight: 700; {h}
                              margin-top: 4px; }}

@@ -51,6 +51,12 @@ $fontFolder = Join-Path $projectRoot "reminderpet\fonts"
 if (-not (Test-Path -LiteralPath (Join-Path $fontFolder "VarelaRound-Regular.ttf"))) {
     throw "Couldn't find the bundled fonts in reminderpet\fonts. Restore that folder, then retry."
 }
+# The logo (the exe's icon) and the arrow images for the app's input boxes.
+$assetFolder = Join-Path $projectRoot "reminderpet\assets"
+$appIcon = Join-Path $assetFolder "ReminderPet.ico"
+if (-not (Test-Path -LiteralPath $appIcon)) {
+    throw "Couldn't find reminderpet\assets\ReminderPet.ico. Restore that folder (or run tools\make_icon.py), then retry."
+}
 
 New-Item -ItemType Directory -Path $buildRoot, $workPath, $specPath, $configPath, $distPath -Force | Out-Null
 
@@ -65,6 +71,8 @@ try {
         --add-data "$petStyleFile;dicebear_styles" `
         --add-data "$dicebearSchemaFolder;dicebear_schema" `
         --add-data "$fontFolder;reminderpet\fonts" `
+        --add-data "$assetFolder;reminderpet\assets" `
+        --icon $appIcon `
         $appScript 2>&1 | Tee-Object -FilePath $buildLog
     $pyinstallerExitCode = $LASTEXITCODE
 } finally {

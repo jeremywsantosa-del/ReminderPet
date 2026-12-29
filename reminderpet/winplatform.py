@@ -53,6 +53,54 @@ def ask_running_instance_to_show() -> bool:
     return True
 
 
+def _com_method(obj: ctypes.c_void_p, index: int, *argtypes):
+    """Method number `index` of a COM object's function table, ready to call with obj first."""
+    table = ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0]
+    return ctypes.WINFUNCTYPE(ctypes.HRESULT, ctypes.c_void_p, *argtypes)(table[index])
+
+
+def _guid(text: str) -> ctypes.Array:
+    guid = (ctypes.c_byte * 16)()
+    ctypes.oledll.ole32.CLSIDFromString(ctypes.c_wchar_p(text), ctypes.byref(guid))
+    return guid
+
+
+def create_shortcut(link: Path, target: Path, arguments: str, working_dir: Path,
+                    icon: Path, description: str) -> None:
+    """Write a Windows shortcut (.lnk), replacing any existing one. Raises OSError on failure.
+    Uses Windows' own IShellLink, so no PowerShell or extra package is needed."""
+    ole32 = ctypes.oledll.ole32
+    # Qt has usually set COM up on this thread already; then this is a harmless no-op.
+    initialized = ctypes.windll.ole32.CoInitialize(None) in (0, 1)  # S_OK, S_FALSE
+    link_obj, file_obj = ctypes.c_void_p(), ctypes.c_void_p()
+    try:
+        ole32.CoCreateInstance(
+            ctypes.byref(_guid("{00021401-0000-0000-C000-000000000046}")),  # ShellLink
+            None, 1,  # CLSCTX_INPROC_SERVER
+            ctypes.byref(_guid("{000214F9-0000-0000-C000-000000000046}")),  # IShellLinkW
+            ctypes.byref(link_obj),
+        )
+        text = ctypes.c_wchar_p
+        _com_method(link_obj, 20, text)(link_obj, str(target))  # SetPath
+        _com_method(link_obj, 11, text)(link_obj, arguments)  # SetArguments
+        _com_method(link_obj, 9, text)(link_obj, str(working_dir))  # SetWorkingDirectory
+        _com_method(link_obj, 7, text)(link_obj, description)  # SetDescription
+        _com_method(link_obj, 17, text, ctypes.c_int)(link_obj, str(icon), 0)  # SetIconLocation
+        _com_method(link_obj, 0, ctypes.c_void_p, ctypes.c_void_p)(  # QueryInterface
+            link_obj, ctypes.byref(_guid("{0000010B-0000-0000-C000-000000000046}")),  # IPersistFile
+            ctypes.byref(file_obj),
+        )
+        _com_method(file_obj, 6, text, wintypes.BOOL)(file_obj, str(link), True)  # Save
+    finally:
+        for obj in (file_obj, link_obj):
+            if obj.value:
+                ctypes.WINFUNCTYPE(ctypes.c_ulong, ctypes.c_void_p)(  # Release
+                    ctypes.cast(obj, ctypes.POINTER(ctypes.POINTER(ctypes.c_void_p)))[0][2]
+                )(obj)
+        if initialized:
+            ctypes.windll.ole32.CoUninitialize()
+
+
 class MONITORINFO(ctypes.Structure):
     _fields_ = [
         ("cbSize", wintypes.DWORD),
