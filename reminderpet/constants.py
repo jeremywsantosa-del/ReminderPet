@@ -11,6 +11,8 @@ LEGACY_APP_ID = "WilsonDogSelfHelp"
 LEGACY_APP_NAME = "Wilson"
 
 MOOD_DECAY_PER_HOUR = 2.0
+# Each day starts here rather than at 100%, so finishing tasks has room to raise it.
+DAY_START_MOOD = 70.0
 DEFAULT_TASK_MINUTES = 60
 MIN_WIDTH = 340
 DEFAULT_WIDTH = 390
@@ -31,6 +33,20 @@ TASK_KINDS = (KIND_COUNTDOWN, KIND_TIME, KIND_DATE, KIND_WEEKLY)
 # Kinds whose due time is a fixed moment, so they can sit under "Upcoming".
 SCHEDULED_KINDS = (KIND_DATE, KIND_WEEKLY)
 WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+
+# How much a task matters: its weight is its share of the mood it can win back
+# (see mood_boost in storage.py), and the marker backs up the colour cue.
+PRIORITY_LOW = "low"
+PRIORITY_MEDIUM = "medium"
+PRIORITY_HIGH = "high"
+PRIORITIES = (PRIORITY_LOW, PRIORITY_MEDIUM, PRIORITY_HIGH)
+DEFAULT_PRIORITY = PRIORITY_MEDIUM
+PRIORITY_WEIGHTS = {PRIORITY_LOW: 1, PRIORITY_MEDIUM: 2, PRIORITY_HIGH: 4}
+PRIORITY_LABELS = {
+    PRIORITY_LOW: "▼ Low",
+    PRIORITY_MEDIUM: "◆ Medium",
+    PRIORITY_HIGH: "▲ High",
+}
 
 # Reminder choices in Settings: minutes before the due time to send a heads-up.
 # Every option except "Off" also sends a notification once a task becomes overdue.

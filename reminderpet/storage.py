@@ -9,8 +9,10 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 from .constants import (
+    DAY_START_MOOD,
     DEFAULT_PET_NAME,
     DEFAULT_HEIGHT,
+    DEFAULT_PRIORITY,
     DEFAULT_REMINDER_MINUTES,
     DEFAULT_TASK_MINUTES,
     DEFAULT_WIDTH,
@@ -21,6 +23,8 @@ from .constants import (
     LEGACY_APP_ID,
     LEGACY_APP_NAME,
     MOOD_DECAY_PER_HOUR,
+    PRIORITIES,
+    PRIORITY_WEIGHTS,
     REMINDER_OPTIONS,
     SCHEDULED_KINDS,
     TASK_KINDS,
@@ -39,7 +43,7 @@ class StorageMixin:
             "name": DEFAULT_PET_NAME,
             "tasks": [],
             "day": date.today().isoformat(),
-            "mood": 100.0,
+            "mood": DAY_START_MOOD,
             "mood_updated_at": datetime.now().isoformat(),
             "mood_frozen": False,
             "theme": "light",
@@ -106,11 +110,13 @@ class StorageMixin:
         for task in state["tasks"]:
             task.setdefault("id", str(uuid.uuid4()))
             task.setdefault("done", False)
+            if task.get("priority") not in PRIORITIES:  # e.g. saved before priorities existed
+                task["priority"] = DEFAULT_PRIORITY
             self.migrate_task_timing(task)
         try:
             state["mood"] = max(0.0, min(100.0, float(state["mood"])))
         except (TypeError, ValueError):
-            state["mood"] = 100.0
+            state["mood"] = DAY_START_MOOD
         return state
 
     @staticmethod
@@ -213,7 +219,7 @@ class StorageMixin:
             task["due_at"] = due.isoformat(timespec="seconds")
             kept.append(task)
         self.state["tasks"] = kept
-        self.state["mood"] = 100.0
+        self.state["mood"] = DAY_START_MOOD
         self.state["mood_frozen"] = False
         self.state["mood_updated_at"] = now.isoformat()
         self.save_state()
@@ -237,6 +243,19 @@ class StorageMixin:
             float(self.state["mood"]) - elapsed_hours * MOOD_DECAY_PER_HOUR,
         )
         self.state["mood_updated_at"] = now.isoformat()
+
+    def mood_boost(self, task: dict) -> float:
+        """How much finishing this unfinished task raises the mood right now.
+
+        The empty part of the bar is shared between today's unfinished tasks by
+        priority weight. So every task counts, the order doesn't matter, and the
+        last one lands on exactly 100% however many tasks there are."""
+        remaining = [item for item in self.today_tasks() if not item.get("done")]
+        if task not in remaining:
+            remaining.append(task)  # a dated task finished before its day
+        total = sum(PRIORITY_WEIGHTS[item["priority"]] for item in remaining)
+        room = 100.0 - float(self.state["mood"])
+        return room * PRIORITY_WEIGHTS[task["priority"]] / total
 
     def settle_mood_freeze(self) -> None:
         """Mood stays at 100% while all of today's tasks are done, and resumes otherwise."""

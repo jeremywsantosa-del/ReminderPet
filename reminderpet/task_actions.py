@@ -9,6 +9,7 @@ from PySide6.QtCore import QDate, QDateTime, QTime, QTimer, Qt
 from PySide6.QtWidgets import QMessageBox
 
 from .constants import (
+    DEFAULT_PRIORITY,
     KIND_COUNTDOWN,
     KIND_DATE,
     KIND_TIME,
@@ -36,6 +37,7 @@ class TaskActionsMixin:
             "title": title,
             "kind": kind,
             "duration_minutes": self.duration_input.value(),
+            "priority": self.priority_button.priority,
         }
         if kind in (KIND_TIME, KIND_WEEKLY):
             fields["end_time"] = self.end_time_input.time().toString("HH:mm")
@@ -117,6 +119,7 @@ class TaskActionsMixin:
                 self.feedback.setText(f"Added to your calendar for {day}.")
             QTimer.singleShot(4000, self.feedback.clear)
         self.task_input.clear()
+        self.priority_button.set_priority(DEFAULT_PRIORITY)
         self.render_tasks()
         self.refresh_view()
         self.save_state()
@@ -130,6 +133,7 @@ class TaskActionsMixin:
         self.show_page(TASKS_PAGE)
         self.tasks_heading.setText("Edit task")
         self.task_input.setText(task["title"])
+        self.priority_button.set_priority(task["priority"])
         self.kind_buttons.button(TASK_KINDS.index(task["kind"])).setChecked(True)
         self.duration_input.setValue(task["duration_minutes"])
         if task.get("end_time"):
@@ -155,6 +159,7 @@ class TaskActionsMixin:
         self.add_button.setText("Add")
         self.cancel_edit_button.setVisible(False)
         self.task_input.clear()
+        self.priority_button.set_priority(DEFAULT_PRIORITY)
         self.reset_due_date_input()
 
     def save_edit(self, fields: dict, now: datetime) -> None:
@@ -291,10 +296,9 @@ class TaskActionsMixin:
 
         snapshot = self.take_snapshot()
         self.update_mood()
+        self.state["mood"] = min(100.0, float(self.state["mood"]) + self.mood_boost(task))
         task["done"] = True
         today = self.today_tasks()
-        reward = max(5.0, 60.0 / max(1, len(today)))
-        self.state["mood"] = min(100.0, float(self.state["mood"]) + reward)
         all_done = bool(today) and all(item.get("done") for item in today)
         if all_done:
             self.state["mood"] = 100.0

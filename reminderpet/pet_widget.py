@@ -328,6 +328,7 @@ class PetWidget(
     def toggle_theme(self) -> None:
         self.state["theme"] = "dark" if self.state["theme"] == "light" else "light"
         self.apply_theme()
+        self.render_tasks()  # the priority markers use the theme's colours
         self.save_state()
 
     def apply_theme(self) -> None:

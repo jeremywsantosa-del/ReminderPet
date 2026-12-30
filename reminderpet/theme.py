@@ -7,6 +7,8 @@ from pathlib import Path
 from PySide6.QtGui import QFont, QFontDatabase
 from PySide6.QtWidgets import QApplication
 
+from .constants import PRIORITIES
+
 # Rounded fonts, bundled in reminderpet/fonts (both SIL Open Font License 1.1;
 # the licence texts sit beside the font files). Varela Round has a single weight,
 # so it's used for regular text; Nunito has real bold weights, so headings and
@@ -49,6 +51,8 @@ THEMES = {
         "secondary": "#eee7dc", "secondary_text": "#30251c",
         "disabled": "#ded7cc", "disabled_text": "#756e64",
         "track": "#eee7dc", "good": "#91b887", "overdue": "#c0503a",
+        # Priority cues; none is red, which means overdue.
+        "low": "#3d6f9e", "medium": "#946000", "high": "#7d3f9c",
     },
     "dark": {
         "card": "#2a2521", "border": "#3e3630", "text": "#f2eadf",
@@ -58,6 +62,7 @@ THEMES = {
         "secondary": "#443b34", "secondary_text": "#f2eadf",
         "disabled": "#3e3630", "disabled_text": "#8a7f74",
         "track": "#443b34", "good": "#91b887", "overdue": "#ef8a73",
+        "low": "#8fbce6", "medium": "#f0b95e", "high": "#d3a0ee",
     },
 }
 
@@ -76,6 +81,11 @@ for _theme, _palette in THEMES.items():
 
 def build_stylesheet(p: dict) -> str:
     h = HEADING_CSS  # bold text uses Nunito
+    priority_rules = "".join(f"""
+        QFrame#taskRow[priority="{level}"] {{ border-left: 5px solid {p[level]}; }}
+        QPushButton#priorityButton[priority="{level}"] {{ color: {p[level]};
+                                                         border: 1px solid {p[level]}; }}
+    """ for level in PRIORITIES)
     return f"""
         QFrame#card {{ background: {p['card']}; border: 1px solid {p['border']};
                       border-radius: 18px; }}
@@ -170,6 +180,11 @@ def build_stylesheet(p: dict) -> str:
         QMessageBox QPushButton:hover {{ background: {p['accent_hover']}; }}
         QFrame#taskRow {{ background: {p['input']}; border: 1px solid {p['border']};
                          border-radius: 10px; }}
+        QFrame#taskRow[priority="done"] {{ border-left: 5px solid {p['input_border']}; }}
+        QPushButton#priorityButton {{ background: {p['input']}; padding: 6px 4px;
+                                     font-weight: 700; {h} }}
+        QPushButton#priorityButton:hover {{ background: {p['secondary']}; }}
+        {priority_rules}
         QProgressBar {{ background: {p['track']}; border: 0; border-radius: 6px;
                        height: 12px; text-align: center; }}
         QProgressBar::chunk {{ background: {p['good']}; border-radius: 6px; }}

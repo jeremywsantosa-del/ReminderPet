@@ -28,7 +28,11 @@ class TaskViewsMixin:
     def make_task_row(self, task: dict, parent: QWidget) -> TaskRow:
         # A weekly task can't be ticked off before its day; it would just reset.
         can_complete = task.get("kind") != KIND_WEEKLY or self.is_today_task(task)
-        row = TaskRow(task, parent, can_complete)
+        colors = THEMES[self.state["theme"]]
+        row = TaskRow(
+            task, parent, can_complete,
+            colors["faint"] if task.get("done") else colors[task["priority"]],
+        )
         row.complete_requested.connect(self.confirm_task)
         row.edit_requested.connect(self.begin_edit)
         row.remove_requested.connect(self.remove_task)

@@ -36,7 +36,7 @@ from .constants import (
     WEEKDAY_NAMES,
 )
 from .theme import HEADING_CSS
-from .widgets import MinutesSpinBox, TaskRow
+from .widgets import MinutesSpinBox, PriorityButton, TaskRow
 
 
 class PagesMixin:
@@ -54,7 +54,12 @@ class PagesMixin:
         self.task_input = QLineEdit()
         self.task_input.setPlaceholderText("What do you want to do?")
         self.task_input.returnPressed.connect(self.add_task)
-        page_layout.addWidget(self.task_input)
+        self.priority_button = PriorityButton()
+        title_row = QHBoxLayout()
+        title_row.setSpacing(6)
+        title_row.addWidget(self.task_input, 1)
+        title_row.addWidget(self.priority_button)
+        page_layout.addLayout(title_row)
 
         # Pick how the deadline is set: a countdown, a time of day, or a date.
         kind_row = QHBoxLayout()
