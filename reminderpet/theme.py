@@ -41,27 +41,28 @@ def load_fonts() -> None:
         app.setFont(font)
 
 
-# Colour palettes for the light and dark themes.
+# Colour palettes for the light and dark themes: teal buttons on cool backgrounds,
+# with pink ("good") for the mood bar and finished days on the calendar.
 THEMES = {
     "light": {
-        "card": "#fffaf0", "border": "#eadfca", "text": "#332d27",
-        "muted": "#66594c", "faint": "#76695d", "input": "#fffdf8",
-        "input_border": "#ded2c2", "popup_border": "#cbbba6",
-        "accent": "#e9a86c", "accent_hover": "#f0b77f", "accent_text": "#30251c",
-        "secondary": "#eee7dc", "secondary_text": "#30251c",
-        "disabled": "#ded7cc", "disabled_text": "#756e64",
-        "track": "#eee7dc", "good": "#91b887", "overdue": "#c0503a",
+        "card": "#f5fcfb", "border": "#cfe8e4", "text": "#16383a",
+        "muted": "#3f6466", "faint": "#4f7072", "input": "#ffffff",
+        "input_border": "#bcdcd8", "popup_border": "#9cc8c3",
+        "accent": "#3ccfc0", "accent_hover": "#62ddd0", "accent_text": "#0f3033",
+        "secondary": "#dcf3f0", "secondary_text": "#16383a",
+        "disabled": "#dbe7e5", "disabled_text": "#4f6566",
+        "track": "#dcf3f0", "good": "#ff85a9", "overdue": "#b8432f",
         # Priority cues; none is red, which means overdue.
         "low": "#3d6f9e", "medium": "#946000", "high": "#7d3f9c",
     },
     "dark": {
-        "card": "#2a2521", "border": "#3e3630", "text": "#f2eadf",
-        "muted": "#c8bbab", "faint": "#a89b8c", "input": "#352f2a",
-        "input_border": "#4b423a", "popup_border": "#5a5047",
-        "accent": "#e9a86c", "accent_hover": "#f0b77f", "accent_text": "#30251c",
-        "secondary": "#443b34", "secondary_text": "#f2eadf",
-        "disabled": "#3e3630", "disabled_text": "#8a7f74",
-        "track": "#443b34", "good": "#91b887", "overdue": "#ef8a73",
+        "card": "#12292c", "border": "#264a4e", "text": "#e6f6f4",
+        "muted": "#b0cfcc", "faint": "#93b5b2", "input": "#1a363a",
+        "input_border": "#315a5e", "popup_border": "#426d71",
+        "accent": "#3ccfc0", "accent_hover": "#62ddd0", "accent_text": "#0f3033",
+        "secondary": "#244649", "secondary_text": "#e6f6f4",
+        "disabled": "#20393c", "disabled_text": "#8aa5a4",
+        "track": "#244649", "good": "#ff8fb0", "overdue": "#ff9a87",
         "low": "#8fbce6", "medium": "#f0b95e", "high": "#d3a0ee",
     },
 }

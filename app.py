@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QApplication, QMessageBox
 
 from reminderpet.constants import APP_NAME
 from reminderpet.pet_widget import PetWidget
-from reminderpet.theme import load_fonts
+from reminderpet.theme import THEMES, load_fonts
 from reminderpet.winplatform import (
     acquire_instance_mutex,
     ask_running_instance_to_show,
@@ -33,11 +33,13 @@ if __name__ == "__main__":
         notice = QMessageBox()
         notice.setWindowTitle(f"{APP_NAME} is already running")
         notice.setText(f"Only one copy of {APP_NAME} can run at a time.")
-        notice.setStyleSheet("""
-            QMessageBox { background: #fffaf0; color: #332d27; }
-            QMessageBox QLabel { background: transparent; color: #332d27; }
-            QMessageBox QPushButton { background: #e9a86c; color: #30251c;
-                                     min-width: 78px; padding: 7px 10px; }
+        colors = THEMES["light"]
+        notice.setStyleSheet(f"""
+            QMessageBox {{ background: {colors['card']}; color: {colors['text']}; }}
+            QMessageBox QLabel {{ background: transparent; color: {colors['text']}; }}
+            QMessageBox QPushButton {{ background: {colors['accent']};
+                                      color: {colors['accent_text']};
+                                      min-width: 78px; padding: 7px 10px; }}
         """)
         notice.exec()
         sys.exit(0)

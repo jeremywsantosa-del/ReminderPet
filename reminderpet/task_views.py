@@ -67,7 +67,7 @@ class TaskViewsMixin:
         self.render_calendar_day()
 
     def refresh_calendar_marks(self) -> None:
-        """Highlight days with dated tasks: accent if any are unfinished, green if all done."""
+        """Highlight days with dated tasks: teal if any are unfinished, pink if all done."""
         palette = THEMES[self.state["theme"]]
         self.calendar.setDateTextFormat(QDate(), QTextCharFormat())  # clears every mark
         days: dict[date, bool] = {}

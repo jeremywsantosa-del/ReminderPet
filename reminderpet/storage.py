@@ -5,7 +5,7 @@ import json
 import shutil
 import sys
 import uuid
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from .constants import (
@@ -22,9 +22,11 @@ from .constants import (
     KIND_WEEKLY,
     LEGACY_APP_ID,
     LEGACY_APP_NAME,
+    MOOD_BOOSTS,
     MOOD_DECAY_PER_HOUR,
     PRIORITIES,
-    PRIORITY_WEIGHTS,
+    QUICK_MOOD_PER_DAY,
+    QUICK_TASK_MINUTES,
     REMINDER_OPTIONS,
     SCHEDULED_KINDS,
     TASK_KINDS,
@@ -46,6 +48,7 @@ class StorageMixin:
             "mood": DAY_START_MOOD,
             "mood_updated_at": datetime.now().isoformat(),
             "mood_frozen": False,
+            "quick_mood_used": 0.0,  # today's points from quick tasks (see mood_boost)
             "theme": "light",
             "collapsed": False,
             "size": [DEFAULT_WIDTH, DEFAULT_HEIGHT],
@@ -112,11 +115,17 @@ class StorageMixin:
             task.setdefault("done", False)
             if task.get("priority") not in PRIORITIES:  # e.g. saved before priorities existed
                 task["priority"] = DEFAULT_PRIORITY
+            if task["done"]:  # finished before "counted" existed
+                task.setdefault("counted", True)
             self.migrate_task_timing(task)
         try:
             state["mood"] = max(0.0, min(100.0, float(state["mood"])))
         except (TypeError, ValueError):
             state["mood"] = DAY_START_MOOD
+        try:
+            state["quick_mood_used"] = max(0.0, float(state["quick_mood_used"]))
+        except (TypeError, ValueError):
+            state["quick_mood_used"] = 0.0
         return state
 
     @staticmethod
@@ -205,6 +214,7 @@ class StorageMixin:
                     kept.append(task)
                 continue
             task["done"] = False
+            task.pop("counted", None)
             # Each new day restarts countdowns, moves "end by" times to today,
             # and moves weekly tasks to today (if it's one of their days) or their next day.
             if task["kind"] == KIND_WEEKLY:
@@ -221,6 +231,7 @@ class StorageMixin:
         self.state["tasks"] = kept
         self.state["mood"] = DAY_START_MOOD
         self.state["mood_frozen"] = False
+        self.state["quick_mood_used"] = 0.0
         self.state["mood_updated_at"] = now.isoformat()
         self.save_state()
         if hasattr(self, "undo_bar"):
@@ -244,24 +255,35 @@ class StorageMixin:
         )
         self.state["mood_updated_at"] = now.isoformat()
 
-    def mood_boost(self, task: dict) -> float:
-        """How much finishing this unfinished task raises the mood right now.
+    @staticmethod
+    def is_quick(task: dict) -> bool:
+        """Whether the task was only just added, so it draws on the daily allowance.
 
-        The empty part of the bar is shared between today's unfinished tasks by
-        priority weight. So every task counts, the order doesn't matter, and the
-        last one lands on exactly 100% however many tasks there are."""
-        remaining = [item for item in self.today_tasks() if not item.get("done")]
-        if task not in remaining:
-            remaining.append(task)  # a dated task finished before its day
-        total = sum(PRIORITY_WEIGHTS[item["priority"]] for item in remaining)
-        room = 100.0 - float(self.state["mood"])
-        return room * PRIORITY_WEIGHTS[task["priority"]] / total
+        created_at is in UTC, so changing time zone doesn't affect it. Tasks saved
+        before it existed don't have one, and are never quick."""
+        try:
+            created = datetime.fromisoformat(task["created_at"])
+            age = datetime.now(timezone.utc) - created
+        except (KeyError, TypeError, ValueError):
+            return False
+        return age < timedelta(minutes=QUICK_TASK_MINUTES)
+
+    def mood_boost(self, task: dict) -> float:
+        """How many points finishing this task now is worth: its priority's boost,
+        limited to what's left of today's allowance if it's a quick one."""
+        boost = MOOD_BOOSTS[task["priority"]]
+        if self.is_quick(task):
+            boost = min(boost, max(0.0, QUICK_MOOD_PER_DAY - self.state["quick_mood_used"]))
+        return boost
+
+    def all_done_today(self) -> bool:
+        today = self.today_tasks()
+        return bool(today) and all(task.get("done") for task in today)
 
     def settle_mood_freeze(self) -> None:
-        """Mood stays at 100% while all of today's tasks are done, and resumes otherwise."""
-        today = self.today_tasks()
-        if today and all(task.get("done") for task in today):
-            self.state["mood"] = 100.0
+        """The mood stops fading (at its current level) while all of today's tasks are
+        done and at least one of them raised it, and resumes otherwise."""
+        if self.all_done_today() and any(task.get("counted") for task in self.today_tasks()):
             self.state["mood_frozen"] = True
         elif self.state.get("mood_frozen"):
             self.state["mood_frozen"] = False

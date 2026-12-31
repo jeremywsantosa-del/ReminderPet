@@ -1,6 +1,7 @@
 """Debug menu for stress-testing the pet's animations and the mood meter.
 
 Open it with Ctrl+Shift+D (while the widget has focus) or from the tray icon's menu.
+Only available when running from source; the built app doesn't include this file.
 Mood changes and "Hatch a new pet" are real and saved. Everything else (forced eyes,
 animation speed, stress loops, cycling looks) is temporary and undone when the
 window closes.

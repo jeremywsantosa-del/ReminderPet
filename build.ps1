@@ -73,6 +73,7 @@ try {
         --add-data "$fontFolder;reminderpet\fonts" `
         --add-data "$assetFolder;reminderpet\assets" `
         --icon $appIcon `
+        --exclude-module reminderpet.debug `
         $appScript 2>&1 | Tee-Object -FilePath $buildLog
     $pyinstallerExitCode = $LASTEXITCODE
 } finally {

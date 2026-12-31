@@ -24,6 +24,7 @@ from PySide6.QtWidgets import (
 from .constants import (
     APP_NAME,
     CUSTOMIZE_PAGE,
+    DEBUG_MENU,
     DEFAULT_PET_NAME,
     LANDSCAPE_RATIO,
     MIN_WIDTH,
@@ -218,8 +219,9 @@ class PetWidget(
         undo_shortcut.activated.connect(self.undo_last)
         # Debug menu for stress-testing the pet and mood (also in the tray menu).
         self.debug_window = None
-        debug_shortcut = QShortcut(QKeySequence("Ctrl+Shift+D"), self)
-        debug_shortcut.activated.connect(self.open_debug)
+        if DEBUG_MENU:
+            debug_shortcut = QShortcut(QKeySequence("Ctrl+Shift+D"), self)
+            debug_shortcut.activated.connect(self.open_debug)
 
         body_layout.addWidget(self.top_panel)
         body_layout.addWidget(self.right_panel, 1)

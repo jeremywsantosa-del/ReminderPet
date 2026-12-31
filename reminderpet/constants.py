@@ -1,9 +1,14 @@
 """Settings, sizes, task kinds and the pet's lines, shared across ReminderPet."""
 from __future__ import annotations
 
+import sys
+
 # The app's name: window titles, the tray menu, the exe, the settings folder,
 # the Windows startup entry and the single-instance lock all use it.
 APP_NAME = "ReminderPet"
+# The debug menu is for development: it's there when running app.py from source, and
+# never in the built app (build.ps1 leaves debug.py out of it altogether).
+DEBUG_MENU = not getattr(sys, "frozen", False)
 # The pet's name until the user picks one in Settings.
 DEFAULT_PET_NAME = "Wilson"
 # What the app was called before; used once to carry settings and startup over.
@@ -34,14 +39,19 @@ TASK_KINDS = (KIND_COUNTDOWN, KIND_TIME, KIND_DATE, KIND_WEEKLY)
 SCHEDULED_KINDS = (KIND_DATE, KIND_WEEKLY)
 WEEKDAY_NAMES = ("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 
-# How much a task matters: its weight is its share of the mood it can win back
-# (see mood_boost in storage.py), and the marker backs up the colour cue.
+# How much a task matters: finishing it raises the mood by a fixed number of
+# points (see mood_boost in storage.py), and the marker backs up the colour cue.
 PRIORITY_LOW = "low"
 PRIORITY_MEDIUM = "medium"
 PRIORITY_HIGH = "high"
 PRIORITIES = (PRIORITY_LOW, PRIORITY_MEDIUM, PRIORITY_HIGH)
 DEFAULT_PRIORITY = PRIORITY_MEDIUM
-PRIORITY_WEIGHTS = {PRIORITY_LOW: 1, PRIORITY_MEDIUM: 2, PRIORITY_HIGH: 4}
+MOOD_BOOSTS = {PRIORITY_LOW: 5.0, PRIORITY_MEDIUM: 10.0, PRIORITY_HIGH: 20.0}
+# A task finished sooner than this after being added is a "quick" one. Quick tasks
+# raise the mood as usual, but only by this many points a day between them, so
+# adding tasks just to tick them off soon stops paying.
+QUICK_TASK_MINUTES = 10
+QUICK_MOOD_PER_DAY = 20.0
 PRIORITY_LABELS = {
     PRIORITY_LOW: "▼ Low",
     PRIORITY_MEDIUM: "◆ Medium",

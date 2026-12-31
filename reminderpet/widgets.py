@@ -15,7 +15,14 @@ from PySide6.QtWidgets import (
     QWidget,
 )
 
-from .constants import DEFAULT_PRIORITY, PRIORITIES, PRIORITY_LABELS
+from .constants import (
+    DEFAULT_PRIORITY,
+    MOOD_BOOSTS,
+    PRIORITIES,
+    PRIORITY_LABELS,
+    QUICK_MOOD_PER_DAY,
+    QUICK_TASK_MINUTES,
+)
 from .deadlines import time_left_text
 
 
@@ -47,9 +54,14 @@ class PriorityButton(QPushButton):
         super().__init__(parent)
         self.setObjectName("priorityButton")
         self.setFixedWidth(100)  # so it doesn't jump about as the label changes
+        boosts = ", ".join(
+            f"{PRIORITY_LABELS[level]} +{MOOD_BOOSTS[level]:.0f}" for level in PRIORITIES
+        )
         self.setToolTip(
             "Task priority: click to change.\n"
-            "Higher-priority tasks lift your pet's mood more."
+            f"Finishing it lifts your pet's mood: {boosts}.\n"
+            f"Tasks finished within {QUICK_TASK_MINUTES} minutes of being added can lift it"
+            f" by up to {QUICK_MOOD_PER_DAY:.0f} a day in total."
         )
         self.priority = DEFAULT_PRIORITY
         self.set_priority(DEFAULT_PRIORITY)

@@ -5,7 +5,7 @@ from datetime import datetime, timedelta
 
 from PySide6.QtWidgets import QMenu, QSystemTrayIcon
 
-from .constants import APP_NAME, DEFAULT_PET_NAME, REMINDER_MESSAGES, REMINDER_OFF
+from .constants import APP_NAME, DEBUG_MENU, DEFAULT_PET_NAME, REMINDER_MESSAGES, REMINDER_OFF
 from .deadlines import task_due
 from .avatar import avatar_icon
 
@@ -21,7 +21,8 @@ class TrayMixin:
         self.tray = QSystemTrayIcon(self.app_icon, self)
         menu = QMenu(self)
         self.tray_show_action = menu.addAction("Show", self.show_from_tray)
-        menu.addAction("Debug menu…", self.open_debug)
+        if DEBUG_MENU:
+            menu.addAction("Debug menu…", self.open_debug)
         menu.addSeparator()
         menu.addAction(f"Quit {APP_NAME}", self.quit_app)
         self.tray.setContextMenu(menu)

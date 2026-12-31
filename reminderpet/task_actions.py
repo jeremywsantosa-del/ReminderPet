@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import copy
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from PySide6.QtCore import QDate, QDateTime, QTime, QTimer, Qt
 from PySide6.QtWidgets import QMessageBox
@@ -14,6 +14,8 @@ from .constants import (
     KIND_DATE,
     KIND_TIME,
     KIND_WEEKLY,
+    MOOD_BOOSTS,
+    QUICK_TASK_MINUTES,
     TASKS_PAGE,
     TASK_KINDS,
 )
@@ -101,6 +103,8 @@ class TaskActionsMixin:
         kind = fields["kind"]
         task = {"id": str(uuid.uuid4()), **fields, "done": False}
         task["due_at"] = due.isoformat(timespec="seconds")
+        # Finishing it soon after this uses the quick-task allowance (see is_quick).
+        task["created_at"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
 
         # An old undo would wipe out this new task, so it's no longer offered.
         self.clear_undo()
@@ -195,6 +199,7 @@ class TaskActionsMixin:
             "mood": self.state["mood"],
             "mood_frozen": self.state.get("mood_frozen", False),
             "mood_updated_at": self.state["mood_updated_at"],
+            "quick_mood_used": self.state["quick_mood_used"],
         }
 
     def offer_undo(self, message: str, snapshot: dict) -> None:
@@ -296,15 +301,22 @@ class TaskActionsMixin:
 
         snapshot = self.take_snapshot()
         self.update_mood()
-        self.state["mood"] = min(100.0, float(self.state["mood"]) + self.mood_boost(task))
         task["done"] = True
-        today = self.today_tasks()
-        all_done = bool(today) and all(item.get("done") for item in today)
-        if all_done:
-            self.state["mood"] = 100.0
-            self.state["mood_frozen"] = True
+        boost = self.mood_boost(task)
+        task["counted"] = boost > 0
+        self.state["mood"] = min(100.0, float(self.state["mood"]) + boost)
+        if self.is_quick(task):
+            self.state["quick_mood_used"] += boost
+        message = f"Good job! “{task['title']}” is done."
+        if boost < MOOD_BOOSTS[task["priority"]]:
+            message += (
+                " Quick tasks have cheered me up all they can today. New tasks count in"
+                f" full after {QUICK_TASK_MINUTES} minutes on the list."
+            )
+        self.settle_mood_freeze()
+        all_done = self.all_done_today()
 
-        self.offer_undo(f"Good job! “{task['title']}” is done.", snapshot)
+        self.offer_undo(message, snapshot)
         self.render_tasks()
         self.refresh_view()
         self.save_state()
