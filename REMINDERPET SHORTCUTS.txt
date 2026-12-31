@@ -1,0 +1,7 @@
+REMINDERPET SHORTCUTS
+
+1) Create new ZIP for release
+- Compress-Archive -Path .\dist\ReminderPet -DestinationPath .\dist\ReminderPet-v0.x-windows-x64.zip
+
+2) Run debug menu from source
+- .\.venv\Scripts\python.exe app.py
